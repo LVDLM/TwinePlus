@@ -1,0 +1,178 @@
+@import '../styles/colors.css';
+@import '../styles/metrics.css';
+@import '../styles/typography.css';
+
+/* Typography of the visual passage editor. */
+
+.CodeMirror.visual-editor {
+	font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+	font-size: 115%;
+	line-height: 1.6;
+}
+
+.CodeMirror.visual-editor .CodeMirror-lines {
+	padding: var(--grid-size) calc(var(--grid-size) / 2);
+}
+
+.visual-bold {
+	font-weight: bold;
+}
+
+.visual-italic {
+	font-style: italic;
+}
+
+.visual-underline {
+	text-decoration: underline;
+}
+
+.visual-strike {
+	text-decoration: line-through;
+}
+
+.visual-syntax {
+	color: var(--gray);
+	font-family: var(--font-monospaced);
+	font-size: 85%;
+	font-style: normal;
+	font-weight: normal;
+}
+
+.visual-hidden-syntax {
+	display: inline-block;
+	width: 0;
+}
+
+.visual-heading {
+	font-weight: bold;
+	line-height: 1.3;
+}
+
+.visual-heading-1 {
+	font-size: 175%;
+	margin-top: 0.3em;
+}
+
+.visual-heading-2 {
+	font-size: 145%;
+	margin-top: 0.2em;
+}
+
+.visual-heading-3 {
+	font-size: 125%;
+}
+
+.visual-heading-4,
+.visual-heading-5,
+.visual-heading-6 {
+	font-size: 110%;
+}
+
+/* Code: macros, variables, hooks. Kept in monospace so they read as code. */
+
+.visual-macro {
+	background: var(--faint-purple, var(--faint-gray));
+	border-radius: 4px;
+	color: var(--dark-purple, var(--dark-gray));
+	font-family: var(--font-monospaced);
+	font-size: 82%;
+	padding: 0.1em 0.15em;
+}
+
+.visual-variable {
+	color: var(--dark-orange);
+	font-family: var(--font-monospaced);
+	font-size: 85%;
+}
+
+.visual-macro .visual-variable {
+	font-size: inherit;
+}
+
+.visual-hook {
+	color: var(--purple, var(--gray));
+	font-family: var(--font-monospaced);
+	font-weight: bold;
+}
+
+.visual-comment {
+	color: var(--gray);
+	font-family: var(--font-monospaced);
+	font-size: 85%;
+}
+
+/* Links */
+
+.visual-link {
+	background: var(--faint-blue);
+	border: 1px solid var(--light-blue);
+	border-radius: 999px;
+	color: var(--dark-blue);
+	cursor: pointer;
+	padding: 0 0.55em;
+	white-space: nowrap;
+}
+
+.visual-link-text {
+	text-decoration: underline;
+	text-decoration-color: var(--blue);
+}
+
+.visual-link-target {
+	color: var(--dark-gray);
+	font-family: var(--font-system);
+	font-size: 75%;
+	margin-left: 0.4em;
+}
+
+.visual-link-source,
+.visual-image-source {
+	color: var(--dark-blue);
+	font-family: var(--font-monospaced);
+	font-size: 85%;
+}
+
+/* Images */
+
+.visual-image {
+	cursor: pointer;
+	display: inline-block;
+	max-width: 100%;
+	vertical-align: bottom;
+}
+
+.visual-image img {
+	border-radius: var(--corner-round);
+	display: block;
+	max-height: 320px;
+	max-width: 100%;
+}
+
+.visual-image:hover img {
+	outline: 2px solid var(--blue);
+}
+
+.visual-image.broken {
+	background: var(--faint-red);
+	border: 1px dashed var(--red);
+	border-radius: var(--corner-round);
+	color: var(--dark-red);
+	font-family: var(--font-system);
+	font-size: 80%;
+	padding: 0.2em 0.6em;
+}
+
+.visual-image.broken img {
+	display: none;
+}
+
+.visual-image.broken::before {
+	content: '🖼 ' attr(data-src);
+}
+
+.visual-hr {
+	border-top: 1px solid var(--gray);
+	display: inline-block;
+	vertical-align: middle;
+	width: 100%;
+}

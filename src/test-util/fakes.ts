@@ -123,6 +123,7 @@ export function fakePrefs(overrides?: Partial<PrefsState>): PrefsState {
 		editorCursorBlinks: faker.datatype.boolean(),
 		firstRunTime: new Date().getTime(),
 		lastUpdateSeen: '',
+		passageEditorMode: 'source',
 		lastUpdateCheckTime: new Date().getTime(),
 		locale: faker.location.countryCode(),
 		passageEditorFontFamily: faker.lorem.words(2),

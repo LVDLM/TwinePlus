@@ -14,6 +14,9 @@ contextBridge.exposeInMainWorld('twineElectron', {
 	deleteStory(story: Story) {
 		ipcRenderer.send('delete-story', story);
 	},
+	fetchImage(url: string) {
+		return ipcRenderer.invoke('fetch-image', url);
+	},
 	loadPrefs() {
 		return ipcRenderer.invoke('load-prefs');
 	},

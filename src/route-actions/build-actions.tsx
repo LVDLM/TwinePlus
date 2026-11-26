@@ -1,6 +1,7 @@
 import {
 	IconEyeglass,
 	IconFileText,
+	IconFileZip,
 	IconPlayerPlay,
 	IconTool,
 	IconX
@@ -18,13 +19,47 @@ import {usePublishing} from '../store/use-publishing';
 import {useStoryLaunch} from '../store/use-story-launch';
 import {saveHtml, saveTwee} from '../util/save-file';
 import {storyToTwee} from '../util/twee';
+import {saveAs} from 'file-saver';
+import {
+	browserImageFetcher,
+	createExportZip,
+	ImageFetcher,
+	ImageSourceRecord
+} from '../util/export-with-images';
+import {
+	createUntitledPassage,
+	updatePassage,
+	useStoriesContext
+} from '../store/stories';
+import {TwineElectronWindow} from '../electron/shared';
+import {sourcesPassageName} from '../util/story-images';
+
+function imageFetcher(): ImageFetcher {
+	const {twineElectron} = window as TwineElectronWindow;
+
+	if (twineElectron?.fetchImage) {
+		return async url => {
+			const {data, mimeType} = await twineElectron.fetchImage(url);
+
+			return {bytes: new Uint8Array(data), mimeType};
+		};
+	}
+
+	return browserImageFetcher;
+}
 
 export interface BuildActionsProps {
 	story?: Story;
 }
 
 export const BuildActions: React.FC<BuildActionsProps> = ({story}) => {
-	const {publishStory} = usePublishing();
+	const {publishStory, publishStoryWithImages} = usePublishing();
+	const {dispatch: storiesDispatch} = useStoriesContext();
+	const [zipBusy, setZipBusy] = React.useState(false);
+	const [zipReport, setZipReport] = React.useState<{
+		error?: Error;
+		sources?: ImageSourceRecord[];
+	}>();
 	const [playError, setPlayError] = React.useState<Error>();
 	const [proofError, setProofError] = React.useState<Error>();
 	const [publishError, setPublishError] = React.useState<Error>();
@@ -37,6 +72,65 @@ export const BuildActions: React.FC<BuildActionsProps> = ({story}) => {
 		setProofError(undefined);
 		setPublishError(undefined);
 		setTestError(undefined);
+		setZipReport(undefined);
+	}
+
+	async function handlePublishZip() {
+		if (!story) {
+			throw new Error('No story provided to publish');
+		}
+
+		resetErrors();
+		setZipBusy(true);
+
+		try {
+			const {html, result} = await publishStoryWithImages(
+				story.id,
+				imageFetcher()
+			);
+
+			// Keep the image sources in the story itself, too.
+
+			if (result.sourcesPassageText !== undefined) {
+				const existing = story.passages.find(
+					p => p.name === sourcesPassageName
+				);
+
+				if (existing) {
+					if (existing.text !== result.sourcesPassageText) {
+						storiesDispatch(
+							updatePassage(
+								story,
+								existing,
+								{text: result.sourcesPassageText},
+								{dontUpdateOthers: true}
+							)
+						);
+					}
+				} else {
+					const action = createUntitledPassage(story, 0, 0);
+
+					storiesDispatch({
+						...action,
+						props: {
+							...action.props,
+							name: sourcesPassageName,
+							text: result.sourcesPassageText
+						}
+					});
+				}
+			}
+
+			saveAs(
+				await createExportZip(html, result.files),
+				storyFileName(story, '.zip')
+			);
+			setZipReport({sources: result.sources});
+		} catch (error) {
+			setZipReport({error: error as Error});
+		} finally {
+			setZipBusy(false);
+		}
 	}
 
 	async function handlePlay() {
@@ -177,6 +271,54 @@ export const BuildActions: React.FC<BuildActionsProps> = ({story}) => {
 						icon={<IconX />}
 						label={t('common.close')}
 						onClick={() => setPublishError(undefined)}
+						variant="primary"
+					/>
+				</CardContent>
+			</CardButton>
+			<CardButton
+				ariaLabel={t('routeActions.build.publishZipReport')}
+				disabled={!story || zipBusy}
+				icon={<IconFileZip />}
+				label={
+					zipBusy
+						? t('routeActions.build.publishZipBusy')
+						: t('routeActions.build.publishZip')
+				}
+				onChangeOpen={() => setZipReport(undefined)}
+				onClick={handlePublishZip}
+				open={!!zipReport}
+			>
+				<CardContent>
+					{zipReport?.error ? (
+						<p>{zipReport.error.message}</p>
+					) : (
+						<>
+							<p>
+								{t('routeActions.build.publishZipDone', {
+									count: zipReport?.sources?.filter(s => s.kind !== 'failed')
+										.length ?? 0
+								})}
+							</p>
+							{zipReport?.sources?.some(s => s.kind === 'failed') && (
+								<>
+									<p>{t('routeActions.build.publishZipFailed')}</p>
+									<ul className="publish-zip-failures">
+										{zipReport.sources
+											.filter(s => s.kind === 'failed')
+											.map(s => (
+												<li key={s.url}>
+													{s.url} ({s.error})
+												</li>
+											))}
+									</ul>
+								</>
+							)}
+						</>
+					)}
+					<IconButton
+						icon={<IconX />}
+						label={t('common.close')}
+						onClick={() => setZipReport(undefined)}
 						variant="primary"
 					/>
 				</CardContent>

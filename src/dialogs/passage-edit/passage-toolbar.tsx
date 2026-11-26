@@ -1,4 +1,4 @@
-import {IconResize} from '@tabler/icons';
+import {IconCode, IconEye, IconResize} from '@tabler/icons';
 import {Editor} from 'codemirror';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
@@ -19,6 +19,9 @@ import {
 import {useUndoableStoriesContext} from '../../store/undoable-stories';
 import {Color} from '../../util/color';
 import {TagCardButton} from '../../components/tag/tag-card-button';
+import {IconButton} from '../../components/control/icon-button';
+import {setPref, usePrefsContext} from '../../store/prefs';
+import {isImagePassage} from '../../util/story-images';
 
 export interface PassageToolbarProps {
 	disabled?: boolean;
@@ -26,10 +29,12 @@ export interface PassageToolbarProps {
 	passage: Passage;
 	story: Story;
 	useCodeMirror: boolean;
+	visual?: boolean;
 }
 
 export const PassageToolbar: React.FC<PassageToolbarProps> = props => {
-	const {disabled, editor, passage, story, useCodeMirror} = props;
+	const {disabled, editor, passage, story, useCodeMirror, visual} = props;
+	const {dispatch: prefsDispatch} = usePrefsContext();
 	const {dispatch} = useUndoableStoriesContext();
 	const {t} = useTranslation();
 	const passageTags = storyPassageTags(story);
@@ -66,6 +71,22 @@ export const PassageToolbar: React.FC<PassageToolbarProps> = props => {
 					disabled={disabled}
 					editor={editor}
 					watch={passage.text}
+				/>
+			)}
+			{useCodeMirror && !isImagePassage(passage) && (
+				<IconButton
+					disabled={disabled}
+					icon={visual ? <IconCode /> : <IconEye />}
+					label={
+						visual
+							? t('dialogs.passageEdit.visual.showSource')
+							: t('dialogs.passageEdit.visual.showVisual')
+					}
+					onClick={() =>
+						prefsDispatch(
+							setPref('passageEditorMode', visual ? 'source' : 'visual')
+						)
+					}
 				/>
 			)}
 			<TagCardButton

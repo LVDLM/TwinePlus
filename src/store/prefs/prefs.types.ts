@@ -67,6 +67,11 @@ export interface PrefsState {
 	 */
 	locale: string;
 	/**
+	 * Whether the passage editor shows formatted text ("visual") or plain
+	 * source code ("source").
+	 */
+	passageEditorMode: 'visual' | 'source';
+	/**
 	 * Font family for the passage editor.
 	 */
 	passageEditorFontFamily: string;

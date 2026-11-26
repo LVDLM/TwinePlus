@@ -1,0 +1,187 @@
+import {
+	IconBold,
+	IconHeading,
+	IconItalic,
+	IconLink,
+	IconSeparatorHorizontal
+} from '@tabler/icons';
+import * as React from 'react';
+import {useTranslation} from 'react-i18next';
+import {ButtonBar} from '../../components/container/button-bar';
+import {IconButton} from '../../components/control/icon-button';
+import {MenuButton} from '../../components/control/menu-button';
+import {PromptButton} from '../../components/control/prompt-button';
+import {
+	createUntitledPassage,
+	Passage,
+	Story
+} from '../../store/stories';
+import {useUndoableStoriesContext} from '../../store/undoable-stories';
+import {
+	imageFolder,
+	imagePassages,
+	imagePassageTag,
+	safeFileName,
+	uniqueFileName
+} from '../../util/story-images';
+import {dialectSyntax, MarkupDialect} from '../../util/visual-markup';
+import {
+	insertBlock,
+	toggleHeading,
+	toggleWrap
+} from '../../codemirror/visual-commands';
+import {InsertImageButton} from './insert-image-button';
+import './visual-toolbar.css';
+
+export interface VisualToolbarProps {
+	dialect: MarkupDialect;
+	disabled?: boolean;
+	editor?: CodeMirror.Editor;
+	passage: Passage;
+	story: Story;
+}
+
+function escapeAttribute(value: string) {
+	return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
+	const {dialect, disabled, editor, passage, story} = props;
+	const [linkTarget, setLinkTarget] = React.useState('');
+	const {dispatch} = useUndoableStoriesContext();
+	const {t} = useTranslation();
+	const syntax = dialectSyntax(dialect);
+
+	function run(command: (editor: CodeMirror.Editor) => void) {
+		if (!editor) {
+			return;
+		}
+
+		command(editor);
+		editor.focus();
+	}
+
+	function insertImage(src: string, alt: string) {
+		run(editor => {
+			const tag = `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(
+				alt
+			)}">`;
+
+			editor.getDoc().replaceSelection(tag, 'end');
+		});
+	}
+
+	function handleInsertFile(file: File, dataUri: string, alt: string) {
+		const existing = imagePassages(story);
+
+		// Reuse an identical image if it's already in the story.
+
+		const duplicate = existing.find(p => p.text === dataUri);
+
+		if (duplicate) {
+			insertImage(duplicate.name, alt);
+			return;
+		}
+
+		const fileName = uniqueFileName(
+			safeFileName(file.name),
+			existing.map(p => p.name.replace(imageFolder, ''))
+		);
+		const name = imageFolder + fileName;
+		const action = createUntitledPassage(
+			story,
+			passage.left + passage.width * 2,
+			passage.top + passage.height / 2
+		);
+
+		dispatch(
+			{
+				...action,
+				props: {
+					...action.props,
+					name: story.passages.some(p => p.name === name)
+						? uniqueFileName(name, story.passages.map(p => p.name))
+						: name,
+					tags: [imagePassageTag],
+					text: dataUri
+				}
+			},
+			t('dialogs.passageEdit.visual.undoAddImage')
+		);
+		insertImage(name, alt);
+	}
+
+	function handleInsertLink(target: string) {
+		run(editor => {
+			const doc = editor.getDoc();
+			const selected = doc.getSelection();
+			const cleanTarget = target.trim();
+
+			doc.replaceSelection(
+				selected && selected !== cleanTarget
+					? `[[${selected}->${cleanTarget}]]`
+					: `[[${cleanTarget}]]`,
+				'end'
+			);
+		});
+		setLinkTarget('');
+	}
+
+	return (
+		<div className="visual-toolbar">
+			<ButtonBar>
+				<IconButton
+					disabled={disabled}
+					icon={<IconBold />}
+					label={t('dialogs.passageEdit.visual.bold')}
+					onClick={() => run(editor => toggleWrap(editor, syntax.bold))}
+				/>
+				<IconButton
+					disabled={disabled}
+					icon={<IconItalic />}
+					label={t('dialogs.passageEdit.visual.italic')}
+					onClick={() => run(editor => toggleWrap(editor, syntax.italic))}
+				/>
+				<MenuButton
+					disabled={disabled}
+					icon={<IconHeading />}
+					items={[1, 2, 3].map(level => ({
+						label: t('dialogs.passageEdit.visual.headingLevel', {level}),
+						onClick: () =>
+							run(editor => toggleHeading(editor, syntax.heading, level))
+					}))}
+					label={t('dialogs.passageEdit.visual.heading')}
+				/>
+				<IconButton
+					disabled={disabled}
+					icon={<IconSeparatorHorizontal />}
+					label={t('dialogs.passageEdit.visual.separator')}
+					onClick={() => run(editor => insertBlock(editor, '---'))}
+				/>
+				<PromptButton
+					disabled={disabled}
+					icon={<IconLink />}
+					label={t('dialogs.passageEdit.visual.link')}
+					onChange={e => setLinkTarget(e.target.value)}
+					onSubmit={handleInsertLink}
+					prompt={t('dialogs.passageEdit.visual.linkPrompt')}
+					submitLabel={t('dialogs.passageEdit.visual.insert')}
+					validate={value => ({
+						valid: value.trim() !== '',
+						message:
+							value.trim() === ''
+								? t('dialogs.passageEdit.visual.linkEmpty')
+								: undefined
+					})}
+					value={linkTarget}
+				/>
+				<InsertImageButton
+					disabled={disabled}
+					onInsertFile={handleInsertFile}
+					onInsertUrl={(url, alt) => insertImage(url, alt)}
+					story={story}
+				/>
+			</ButtonBar>
+		</div>
+	);
+};

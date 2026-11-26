@@ -17,6 +17,7 @@ export interface PassageTextProps {
 	story: Story;
 	storyFormat: StoryFormat;
 	storyFormatExtensionsDisabled?: boolean;
+	visual?: boolean;
 }
 
 export const PassageText: React.FC<PassageTextProps> = props => {
@@ -27,7 +28,8 @@ export const PassageText: React.FC<PassageTextProps> = props => {
 		passage,
 		story,
 		storyFormat,
-		storyFormatExtensionsDisabled
+		storyFormatExtensionsDisabled,
+		visual
 	} = props;
 	const [localText, setLocalText] = React.useState(passage.text);
 	const {prefs} = usePrefsContext();
@@ -141,7 +143,8 @@ export const PassageText: React.FC<PassageTextProps> = props => {
 	const options = React.useMemo(
 		() => ({
 			...codeMirrorOptionsFromPrefs(prefs),
-			mode: storyFormatExtensionsDisabled ? 'text' : mode,
+			// The visual editor does its own decoration, so it uses plain text mode.
+			mode: storyFormatExtensionsDisabled || visual ? 'text' : mode,
 			lineWrapping: true,
 			placeholder: t('dialogs.passageEdit.passageTextPlaceholder'),
 			prefixTrigger: {
@@ -157,7 +160,8 @@ export const PassageText: React.FC<PassageTextProps> = props => {
 			mode,
 			prefs,
 			storyFormatExtensionsDisabled,
-			t
+			t,
+			visual
 		]
 	);
 
@@ -165,7 +169,7 @@ export const PassageText: React.FC<PassageTextProps> = props => {
 		<DialogEditor ref={codeAreaContainerRef}>
 			<CodeArea
 				editorDidMount={handleMount}
-				fontFamily={prefs.passageEditorFontFamily}
+				fontFamily={visual ? undefined : prefs.passageEditorFontFamily}
 				fontScale={prefs.passageEditorFontScale}
 				id={`passage-dialog-passage-text-code-area-${passage.id}`}
 				label={t('dialogs.passageEdit.passageTextEditorLabel')}

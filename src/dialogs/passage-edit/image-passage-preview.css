@@ -1,0 +1,21 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.image-passage-preview {
+	overflow: auto;
+	padding: var(--grid-size);
+	text-align: center;
+}
+
+.image-passage-preview img {
+	background: repeating-conic-gradient(var(--faint-gray) 0% 25%, transparent 0% 50%)
+		50% / 16px 16px;
+	border-radius: var(--corner-round);
+	max-height: 60vh;
+	max-width: 100%;
+}
+
+.image-passage-help {
+	color: var(--dark-gray);
+	font-size: 90%;
+}

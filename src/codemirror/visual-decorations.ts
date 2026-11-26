@@ -1,0 +1,357 @@
+/*
+Decorates a CodeMirror editor so that passage markup looks formatted (a
+"live preview" style of WYSIWYG). The document text is never modified: syntax
+is only hidden or replaced visually, and it's revealed again whenever the
+cursor enters a token, so it can always be edited.
+*/
+
+import CodeMirror from 'codemirror';
+import './visual-decorations.css';
+import {
+	MarkupDialect,
+	tokenizeVisualMarkup,
+	VisualToken
+} from '../util/visual-markup';
+
+export interface VisualDecorationOptions {
+	dialect: MarkupDialect;
+	/** Converts an image source to something an <img> element can display. */
+	resolveImageSrc: (src: string) => string;
+	/** Label used for links in the visual view, e.g. "Go to". */
+	linkTargetLabel?: string;
+}
+
+interface VisualState {
+	marks: CodeMirror.TextMarker[];
+	lineClasses: {line: CodeMirror.LineHandle; className: string}[];
+	tokens: VisualToken[];
+	revealedKey: string;
+	imageCache: Map<string, HTMLElement>;
+	options: VisualDecorationOptions;
+	onChange: () => void;
+	onCursor: () => void;
+	timeout?: number;
+}
+
+const stateKey = 'twineVisualDecorations';
+
+function getState(editor: CodeMirror.Editor): VisualState | undefined {
+	return (editor as any).state[stateKey];
+}
+
+function clearDecorations(editor: CodeMirror.Editor, state: VisualState) {
+	editor.operation(() => {
+		state.marks.forEach(mark => mark.clear());
+		state.lineClasses.forEach(({line, className}) =>
+			editor.removeLineClass(line, 'wrap', className)
+		);
+	});
+	state.marks = [];
+	state.lineClasses = [];
+}
+
+function selectionIndexes(editor: CodeMirror.Editor) {
+	const doc = editor.getDoc();
+
+	return doc.listSelections().map(range => {
+		const a = doc.indexFromPos(range.anchor);
+		const b = doc.indexFromPos(range.head);
+
+		return [Math.min(a, b), Math.max(a, b)];
+	});
+}
+
+function isRevealed(
+	token: VisualToken,
+	selections: number[][],
+	editor: CodeMirror.Editor
+) {
+	// Headings and rules are revealed when the cursor is anywhere on the line.
+
+	if (token.type === 'heading' || token.type === 'hr') {
+		const doc = editor.getDoc();
+		const line = doc.posFromIndex(token.from).line;
+
+		return selections.some(
+			([from, to]) =>
+				doc.posFromIndex(from).line <= line && doc.posFromIndex(to).line >= line
+		);
+	}
+
+	return selections.some(([from, to]) => from <= token.to && to >= token.from);
+}
+
+function revealableTypes(type: VisualToken['type']) {
+	return !['comment', 'macro', 'variable'].includes(type);
+}
+
+function revealedKey(
+	tokens: VisualToken[],
+	selections: number[][],
+	editor: CodeMirror.Editor
+) {
+	return tokens
+		.map((token, index) =>
+			revealableTypes(token.type) && isRevealed(token, selections, editor)
+				? index
+				: ''
+		)
+		.join(',');
+}
+
+function moveCursorInto(editor: CodeMirror.Editor, index: number) {
+	return (event: MouseEvent) => {
+		event.preventDefault();
+		event.stopPropagation();
+		editor.focus();
+		editor.getDoc().setCursor(editor.getDoc().posFromIndex(index));
+	};
+}
+
+function linkWidget(
+	editor: CodeMirror.Editor,
+	token: VisualToken,
+	options: VisualDecorationOptions
+) {
+	const el = document.createElement('span');
+	const text = document.createElement('span');
+
+	el.className = 'visual-link';
+	text.className = 'visual-link-text';
+	text.textContent = token.text ?? '';
+	el.appendChild(text);
+
+	if (token.target && token.target !== token.text) {
+		const target = document.createElement('span');
+
+		target.className = 'visual-link-target';
+		target.textContent = `→ ${token.target}`;
+		el.appendChild(target);
+	}
+
+	el.title = `${options.linkTargetLabel ?? '→'} ${token.target ?? ''}`;
+	el.addEventListener('mousedown', moveCursorInto(editor, token.from + 2));
+
+	return el;
+}
+
+function imageWidget(
+	editor: CodeMirror.Editor,
+	token: VisualToken,
+	state: VisualState,
+	occurrence: number
+) {
+	const resolved = state.options.resolveImageSrc(token.src ?? '');
+	const key = `${resolved}#${occurrence}`;
+	let el = state.imageCache.get(key);
+
+	if (!el) {
+		el = document.createElement('span');
+		el.className = 'visual-image';
+
+		const img = document.createElement('img');
+
+		img.src = resolved;
+		img.alt = token.alt ?? '';
+		img.addEventListener('load', () => editor.refresh());
+		img.addEventListener('error', () => {
+			el!.classList.add('broken');
+			el!.setAttribute('data-src', token.src ?? '');
+		});
+		el.appendChild(img);
+		state.imageCache.set(key, el);
+	}
+
+	el.onmousedown = moveCursorInto(editor, token.from + 1);
+	el.title = token.src ?? '';
+	return el;
+}
+
+function hiddenWidget() {
+	const el = document.createElement('span');
+
+	el.className = 'visual-hidden-syntax';
+	return el;
+}
+
+function hrWidget(editor: CodeMirror.Editor, token: VisualToken) {
+	const el = document.createElement('span');
+
+	el.className = 'visual-hr';
+	el.addEventListener('mousedown', moveCursorInto(editor, token.from));
+	return el;
+}
+
+function decorate(editor: CodeMirror.Editor, state: VisualState) {
+	const doc = editor.getDoc();
+	const selections = selectionIndexes(editor);
+	const pos = (index: number) => doc.posFromIndex(index);
+	const usedImageKeys = new Map<string, number>();
+
+	clearDecorations(editor, state);
+
+	editor.operation(() => {
+		for (const token of state.tokens) {
+			const revealed =
+				revealableTypes(token.type) && isRevealed(token, selections, editor);
+			const mark = (
+				from: number,
+				to: number,
+				options: CodeMirror.TextMarkerOptions
+			) => {
+				if (to > from) {
+					state.marks.push(doc.markText(pos(from), pos(to), options));
+				}
+			};
+			const markers = (className: string) =>
+				token.markers?.forEach(([from, to]) =>
+					mark(
+						from,
+						to,
+						revealed
+							? {className}
+							: {replacedWith: hiddenWidget(), inclusiveLeft: false}
+					)
+				);
+
+			switch (token.type) {
+				case 'bold':
+				case 'italic':
+				case 'strike':
+				case 'underline':
+					mark(token.from, token.to, {className: `visual-${token.type}`});
+					markers('visual-syntax');
+					break;
+
+				case 'heading': {
+					const line = doc.getLineHandle(pos(token.from).line);
+					const className = `visual-heading visual-heading-${token.level}`;
+
+					editor.addLineClass(line, 'wrap', className);
+					state.lineClasses.push({line, className});
+					markers('visual-syntax');
+					break;
+				}
+
+				case 'hr':
+					if (!revealed) {
+						mark(token.from, token.to, {replacedWith: hrWidget(editor, token)});
+					}
+					break;
+
+				case 'link':
+					if (revealed) {
+						mark(token.from, token.to, {className: 'visual-link-source'});
+					} else {
+						mark(token.from, token.to, {
+							replacedWith: linkWidget(editor, token, state.options),
+							handleMouseEvents: false
+						});
+					}
+					break;
+
+				case 'image':
+					if (revealed) {
+						mark(token.from, token.to, {className: 'visual-image-source'});
+					} else {
+						const src = token.src ?? '';
+						const occurrence = usedImageKeys.get(src) ?? 0;
+
+						usedImageKeys.set(src, occurrence + 1);
+						mark(token.from, token.to, {
+							replacedWith: imageWidget(editor, token, state, occurrence)
+						});
+					}
+					break;
+
+				case 'macro':
+					mark(token.from, token.to, {className: 'visual-macro'});
+					break;
+
+				case 'hook':
+					token.markers?.forEach(([from, to]) =>
+						mark(from, to, {className: 'visual-hook'})
+					);
+					break;
+
+				case 'variable':
+					mark(token.from, token.to, {className: 'visual-variable'});
+					break;
+
+				case 'comment':
+					mark(token.from, token.to, {className: 'visual-comment'});
+					break;
+			}
+		}
+	});
+
+	state.revealedKey = revealedKey(state.tokens, selections, editor);
+}
+
+function retokenize(editor: CodeMirror.Editor, state: VisualState) {
+	state.tokens = tokenizeVisualMarkup(editor.getValue(), state.options.dialect);
+	decorate(editor, state);
+}
+
+/**
+ * Turns on visual decorations for an editor, or updates their options if
+ * they're already on.
+ */
+export function enableVisualDecorations(
+	editor: CodeMirror.Editor,
+	options: VisualDecorationOptions
+) {
+	const state = getState(editor);
+
+	if (state) {
+		state.options = options;
+		state.imageCache.clear();
+		retokenize(editor, state);
+		return;
+	}
+
+	const newState: VisualState = {
+		imageCache: new Map(),
+		lineClasses: [],
+		marks: [],
+		options,
+		revealedKey: '',
+		tokens: [],
+		onChange: () => {
+			// Retokenize right away so that the view doesn't lag behind typing.
+			retokenize(editor, newState);
+		},
+		onCursor: () => {
+			// Only redecorate when the set of tokens being edited changes.
+
+			const key = revealedKey(newState.tokens, selectionIndexes(editor), editor);
+
+			if (key !== newState.revealedKey) {
+				decorate(editor, newState);
+			}
+		}
+	};
+
+	(editor as any).state[stateKey] = newState;
+	editor.on('changes', newState.onChange);
+	editor.on('cursorActivity', newState.onCursor);
+	editor.getWrapperElement().classList.add('visual-editor');
+	retokenize(editor, newState);
+}
+
+/**
+ * Removes visual decorations from an editor.
+ */
+export function disableVisualDecorations(editor: CodeMirror.Editor) {
+	const state = getState(editor);
+
+	if (!state) {
+		return;
+	}
+
+	clearDecorations(editor, state);
+	editor.off('changes', state.onChange);
+	editor.off('cursorActivity', state.onCursor);
+	editor.getWrapperElement().classList.remove('visual-editor');
+	delete (editor as any).state[stateKey];
+}

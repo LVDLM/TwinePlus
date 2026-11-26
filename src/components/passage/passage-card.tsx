@@ -10,6 +10,7 @@ import {TagStripe} from '../tag/tag-stripe';
 import {passageIsEmpty} from '../../util/passage-is-empty';
 import './passage-card.css';
 import { TagBadges } from '../tag/tag-badges';
+import {isImagePassage} from '../../util/story-images';
 
 export interface PassageCardProps {
 	onEdit: (passage: Passage) => void;
@@ -49,7 +50,18 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 		[passage, tagDisplay]
 	);
 	const container = React.useRef<HTMLDivElement>(null);
+	const imagePassage = isImagePassage(passage);
 	const excerpt = React.useMemo(() => {
+		// Embedded images show a thumbnail instead of their encoded data.
+
+		if (imagePassage) {
+			return (
+				<span className="passage-card-image">
+					<img alt="" draggable={false} src={passage.text} />
+				</span>
+			);
+		}
+
 		if (passage.text.length > 0) {
 			return passage.text.substring(0, excerptLength);
 		}
@@ -63,7 +75,7 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 				)}
 			</span>
 		);
-	}, [passage.text, t]);
+	}, [imagePassage, passage.text, t]);
 	const style = React.useMemo(
 		() => ({
 			height: passage.height,

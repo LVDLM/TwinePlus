@@ -17,6 +17,7 @@ export const defaults = (): PrefsState => ({
 		(window.navigator as any).systemLanguage ||
 		'en-us',
 	passageEditorFontFamily: 'var(--font-system)',
+	passageEditorMode: 'visual',
 	passageEditorFontScale: 1,
 	passageTagDisplay: 'color',
 	proofingFormat: {

@@ -1,0 +1,58 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.insert-image-button form {
+	max-width: 360px;
+	width: 90vw;
+}
+
+.insert-image-button .card-content > * + * {
+	margin-top: var(--grid-size);
+}
+
+.insert-image-source {
+	align-items: center;
+	display: flex;
+	gap: var(--grid-size);
+}
+
+.insert-image-file {
+	display: none;
+}
+
+.insert-image-file-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.insert-image-or {
+	color: var(--gray);
+	font-size: 90%;
+	margin-bottom: 0;
+}
+
+.insert-image-button .text-input input {
+	width: 100%;
+}
+
+.insert-image-error {
+	color: var(--dark-red);
+}
+
+.insert-image-hint {
+	color: var(--dark-gray);
+	font-size: 85%;
+}
+
+.insert-image-preview {
+	background: var(--faint-gray);
+	border-radius: var(--corner-round);
+	padding: calc(var(--grid-size) / 2);
+	text-align: center;
+}
+
+.insert-image-preview img {
+	max-height: 160px;
+	max-width: 100%;
+}

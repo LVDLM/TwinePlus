@@ -203,7 +203,35 @@
 			"sizeLarge": "Large",
 			"sizeSmall": "Small",
 			"sizeTall": "Tall",
-			"sizeWide": "Wide"
+			"sizeWide": "Wide",
+			"visual": {
+				"bold": "Bold",
+				"italic": "Italic",
+				"heading": "Heading",
+				"headingLevel": "Heading {{level}}",
+				"separator": "Separator",
+				"link": "Link",
+				"linkPrompt": "Name of the passage to link to (the selected text becomes the link text)",
+				"linkEmpty": "Please enter a passage name.",
+				"linkGoesTo": "Goes to",
+				"image": "Image",
+				"insertImage": "Insert Image",
+				"imageFromFile": "Choose File",
+				"or": "or",
+				"imageFromUrl": "Image URL",
+				"imageAlt": "Description (alternative text)",
+				"imageBadUrl": "The URL must start with http:// or https://",
+				"imageNotAnImage": "That file isn't an image.",
+				"imageFileHint": "The image will be stored inside the story and saved to the img/ folder when you publish with images.",
+				"imageUrlHint": "When you publish with images, linked images are downloaded to the img/ folder and their origin is recorded in the Fuentes passage.",
+				"insert": "Insert",
+				"undoAddImage": "Add Image",
+				"showSource": "Code",
+				"showVisual": "Visual",
+				"imagePassageInfo": "{{name}} · {{type}} · {{size}} KB",
+				"imagePassageBroken": "This passage should contain an image, but its data couldn't be read.",
+				"imagePassageHelp": "This passage stores an embedded image. Use it in other passages with {{tag}}. Deleting this passage removes the image from the story."
+			}
 		},
 		"passageTags": {
 			"noTags": "No tags have been added to passages in this story.",
@@ -417,7 +445,13 @@
 			"play": "Play",
 			"proof": "Proof",
 			"publishToFile": "Publish to File",
-			"test": "Test"
+			"test": "Test",
+			"publishZip": "Publish With Images",
+			"publishZipBusy": "Publishing…",
+			"publishZipReport": "Publish with images result",
+			"publishZipDone": "Saved a ZIP file with index.html and {{count}} image in img/.",
+			"publishZipDone_plural": "Saved a ZIP file with index.html and {{count}} images in img/.",
+			"publishZipFailed": "These images couldn't be downloaded, so they still point to their original address:"
 		}
 	},
 	"store": {

@@ -3,6 +3,7 @@ import {Story} from '../../store/stories/stories.types';
 export interface TwineElectronWindow extends Window {
 	twineElectron?: {
 		deleteStory(story: Story): void;
+		fetchImage(url: string): Promise<{data: Uint8Array; mimeType: string}>;
 		loadPrefs(): Promise<any>;
 		loadStories(): Promise<any>;
 		loadStoryFormats(): Promise<any>;

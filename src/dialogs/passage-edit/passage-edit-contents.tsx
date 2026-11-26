@@ -13,6 +13,16 @@ import {PassageToolbar} from './passage-toolbar';
 import {StoryFormatToolbar} from './story-format-toolbar';
 import './passage-edit-contents.css';
 import {usePrefsContext} from '../../store/prefs';
+import {VisualToolbar} from './visual-toolbar';
+import {ImagePassagePreview} from './image-passage-preview';
+import {dialectForFormat} from '../../util/visual-markup';
+import {displayableImageSrc, isImagePassage} from '../../util/story-images';
+import {
+	disableVisualDecorations,
+	enableVisualDecorations
+} from '../../codemirror/visual-decorations';
+import {toggleWrap} from '../../codemirror/visual-commands';
+import {dialectSyntax} from '../../util/visual-markup';
 
 export interface PassageEditContentsProps {
 	disabled?: boolean;
@@ -40,6 +50,59 @@ export const PassageEditContents: React.FC<
 		story.storyFormatVersion
 	);
 	const {t} = useTranslation();
+	const imagePassage = isImagePassage(passage);
+	const visual =
+		prefs.useCodeMirror && prefs.passageEditorMode === 'visual' && !imagePassage;
+	const dialect = dialectForFormat(story.storyFormat);
+
+	// Keep the latest story in a ref so image lookups see new image passages
+	// without re-creating decorations on every passage text change.
+
+	const storyRef = React.useRef(story);
+
+	storyRef.current = story;
+
+	const imageKey = React.useMemo(
+		() =>
+			story.passages
+				.filter(isImagePassage)
+				.map(p => `${p.id}:${p.name}:${p.text.length}`)
+				.join('|'),
+		[story.passages]
+	);
+
+	React.useEffect(() => {
+		if (!cmEditor) {
+			return;
+		}
+
+		if (visual) {
+			enableVisualDecorations(cmEditor, {
+				dialect,
+				linkTargetLabel: t('dialogs.passageEdit.visual.linkGoesTo'),
+				resolveImageSrc: src => displayableImageSrc(storyRef.current, src)
+			});
+		} else {
+			disableVisualDecorations(cmEditor);
+		}
+	}, [cmEditor, dialect, imageKey, t, visual]);
+
+	React.useEffect(() => {
+		if (!cmEditor || !visual) {
+			return;
+		}
+
+		const syntax = dialectSyntax(dialect);
+		const keyMap = {
+			'Ctrl-B': () => toggleWrap(cmEditor, syntax.bold),
+			'Cmd-B': () => toggleWrap(cmEditor, syntax.bold),
+			'Ctrl-I': () => toggleWrap(cmEditor, syntax.italic),
+			'Cmd-I': () => toggleWrap(cmEditor, syntax.italic)
+		};
+
+		cmEditor.addKeyMap(keyMap);
+		return () => cmEditor.removeKeyMap(keyMap);
+	}, [cmEditor, dialect, visual]);
 
 	React.useEffect(() => {
 		if (error) {
@@ -97,8 +160,18 @@ export const PassageEditContents: React.FC<
 				passage={passage}
 				story={story}
 				useCodeMirror={prefs.useCodeMirror}
+				visual={visual}
 			/>
-			{prefs.useCodeMirror && storyFormatExtensionsEnabled && (
+			{visual && (
+				<VisualToolbar
+					dialect={dialect}
+					disabled={disabled}
+					editor={cmEditor}
+					passage={passage}
+					story={story}
+				/>
+			)}
+			{!visual && !imagePassage && prefs.useCodeMirror && storyFormatExtensionsEnabled && (
 				<StoryFormatToolbar
 					disabled={disabled}
 					editor={cmEditor}
@@ -106,6 +179,9 @@ export const PassageEditContents: React.FC<
 					storyFormat={storyFormat}
 				/>
 			)}
+			{imagePassage ? (
+				<ImagePassagePreview passage={passage} />
+			) : (
 			<ErrorBoundary>
 				<PassageText
 					disabled={disabled}
@@ -115,8 +191,10 @@ export const PassageEditContents: React.FC<
 					story={story}
 					storyFormat={storyFormat}
 					storyFormatExtensionsDisabled={!storyFormatExtensionsEnabled}
+					visual={visual}
 				/>
 			</ErrorBoundary>
+			)}
 		</div>
 	);
 };

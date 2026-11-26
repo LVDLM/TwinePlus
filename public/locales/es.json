@@ -22,15 +22,21 @@
 			"prompt": "Para añadir un formato de historia, ingresa su dirección URL abajo."
 		},
 		"addTagButton": {},
-		"fontSelect": {"fonts": {}},
+		"fontSelect": {
+			"fonts": {}
+		},
 		"indentButtons": {},
 		"localStorageQuota": {},
 		"passageCard": {
 			"placeholderClick": "Haz doble clic sobre este pasaje para editarlo.",
 			"placeholderTouch": "Toca este pasaje, luego el ícono de lápiz para editarlo."
 		},
-		"renamePassageButton": {"emptyName": "Por favor ingresa un nombre."},
-		"renameStoryButton": {"emptyName": "Por favor ingresa un nombre."},
+		"renamePassageButton": {
+			"emptyName": "Por favor ingresa un nombre."
+		},
+		"renameStoryButton": {
+			"emptyName": "Por favor ingresa un nombre."
+		},
 		"safariWarningCard": {},
 		"storyCard": {},
 		"storyFormatItem": {},
@@ -42,11 +48,48 @@
 			"donateToTwine": "Ayuda a Twine a crecer con una donación",
 			"codeHeader": "Programación"
 		},
-		"appDonation": {"noThanks": "No gracias"},
-		"appPrefs": {"language": "Idioma"},
-		"passageEdit": {},
+		"appDonation": {
+			"noThanks": "No gracias"
+		},
+		"appPrefs": {
+			"language": "Idioma"
+		},
+		"passageEdit": {
+			"visual": {
+				"bold": "Negrita",
+				"italic": "Cursiva",
+				"heading": "Título",
+				"headingLevel": "Título {{level}}",
+				"separator": "Separador",
+				"link": "Enlace",
+				"linkPrompt": "Nombre del pasaje al que enlazar (el texto seleccionado será el texto del enlace)",
+				"linkEmpty": "Escribe el nombre de un pasaje.",
+				"linkGoesTo": "Lleva a",
+				"image": "Imagen",
+				"insertImage": "Insertar imagen",
+				"imageFromFile": "Elegir archivo",
+				"or": "o bien",
+				"imageFromUrl": "URL de la imagen",
+				"imageAlt": "Descripción (texto alternativo)",
+				"imageBadUrl": "La URL debe empezar por http:// o https://",
+				"imageNotAnImage": "Ese archivo no es una imagen.",
+				"imageFileHint": "La imagen se guardará dentro de la historia y se copiará a la carpeta img/ al publicar con imágenes.",
+				"imageUrlHint": "Al publicar con imágenes, las imágenes enlazadas se descargan a la carpeta img/ y su origen queda anotado en el pasaje Fuentes.",
+				"insert": "Insertar",
+				"undoAddImage": "Añadir imagen",
+				"showSource": "Código",
+				"showVisual": "Visual",
+				"imagePassageInfo": "{{name}} · {{type}} · {{size}} KB",
+				"imagePassageBroken": "Este pasaje debería contener una imagen, pero no se han podido leer sus datos.",
+				"imagePassageHelp": "Este pasaje guarda una imagen incrustada. Úsala en otros pasajes con {{tag}}. Si borras este pasaje, la imagen desaparece de la historia."
+			}
+		},
 		"passageTags": {},
-		"storyInfo": {"stats": {"title": "Estadísticas de la historia"}},
+		"storyInfo": {
+			"stats": {
+				"title": "Estadísticas de la historia"
+			}
+		},
 		"storyJavaScript": {
 			"explanation": "Cualquier código JavaScript ingresado aquí se ejecutará inmediatamente cuando se abra tu historia en un navegador web."
 		},
@@ -60,8 +103,12 @@
 		"storyTags": {}
 	},
 	"electron": {
-		"errors": {"storyFileChangedExternally": {}},
-		"menuBar": {"edit": "Editar"},
+		"errors": {
+			"storyFileChangedExternally": {}
+		},
+		"menuBar": {
+			"edit": "Editar"
+		},
 		"storiesDirectoryName": "Historias"
 	},
 	"routes": {
@@ -102,8 +149,24 @@
 		"passageDefaults": {
 			"name": "Pasaje sin título"
 		},
-		"storyDefaults": {"name": "Historia sin título"},
-		"storyFormatDefaults": {"name": "Formato de historia sin título"}
+		"storyDefaults": {
+			"name": "Historia sin título"
+		},
+		"storyFormatDefaults": {
+			"name": "Formato de historia sin título"
+		}
 	},
-	"undoChange": {"replaceAllText": "Reemplazar todo"}
+	"undoChange": {
+		"replaceAllText": "Reemplazar todo"
+	},
+	"routeActions": {
+		"build": {
+			"publishZip": "Publicar con imágenes",
+			"publishZipBusy": "Publicando…",
+			"publishZipReport": "Resultado de publicar con imágenes",
+			"publishZipDone": "Se ha guardado un ZIP con index.html y {{count}} imagen en img/.",
+			"publishZipDone_plural": "Se ha guardado un ZIP con index.html y {{count}} imágenes en img/.",
+			"publishZipFailed": "Estas imágenes no se han podido descargar, así que siguen apuntando a su dirección original:"
+		}
+	}
 }

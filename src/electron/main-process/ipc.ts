@@ -1,4 +1,5 @@
 import {app, dialog, ipcMain} from 'electron';
+import fetch from 'node-fetch';
 import debounce from 'lodash/debounce';
 import type {DebouncedFunc} from 'lodash';
 import {i18n} from './locales';
@@ -44,6 +45,33 @@ export function initIpc() {
 	});
 
 	// These use handle() so that they can return data to the renderer process.
+
+	// Downloads an image for "publish with images". This happens in the main
+	// process so that it isn't subject to the CORS restrictions a renderer
+	// process has.
+
+	ipcMain.handle('fetch-image', async (event, url: string) => {
+		if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+			throw new Error('Only http and https image URLs can be downloaded');
+		}
+
+		const response = await fetch(url, {
+			headers: {'User-Agent': `Twine/${app.getVersion()}`},
+			timeout: 30000
+		} as any);
+
+		if (!response.ok) {
+			throw new Error(`HTTP ${response.status} ${response.statusText}`);
+		}
+
+		const mimeType = response.headers.get('content-type') ?? '';
+
+		if (mimeType && !mimeType.startsWith('image/')) {
+			throw new Error(`Not an image (${mimeType})`);
+		}
+
+		return {data: new Uint8Array(await response.buffer()), mimeType};
+	});
 
 	ipcMain.handle('load-prefs', async () => {
 		try {

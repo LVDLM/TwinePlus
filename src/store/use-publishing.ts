@@ -13,6 +13,12 @@ import {
 } from './story-formats';
 import {storyWithId, useStoriesContext} from './stories';
 import {getAppInfo} from '../util/app-info';
+import {inlineStoryImages} from '../util/story-images';
+import {
+	ImageExportResult,
+	ImageFetcher,
+	prepareStoryImagesForExport
+} from '../util/export-with-images';
 
 export interface UsePublishingProps {
 	proofStory: (storyId: string) => Promise<string>;
@@ -22,6 +28,10 @@ export interface UsePublishingProps {
 		publishOptions?: PublishOptions
 	) => Promise<string>;
 	publishStoryData: (storyId: string) => string;
+	publishStoryWithImages: (
+		storyId: string,
+		fetcher: ImageFetcher
+	) => Promise<{html: string; result: ImageExportResult}>;
 }
 
 /**
@@ -59,7 +69,7 @@ export function usePublishing(): UsePublishingProps {
 				}
 
 				return publishStoryWithFormat(
-					story,
+					inlineStoryImages(story),
 					formatProperties.source,
 					getAppInfo()
 				);
@@ -88,12 +98,43 @@ export function usePublishing(): UsePublishingProps {
 					throw new Error(`Couldn't load story format properties`);
 				}
 
+				// Embedded images are inlined so the published file is self-contained.
+
 				return publishStoryWithFormat(
-					story,
+					inlineStoryImages(story),
 					formatProperties.source,
 					getAppInfo(),
 					publishOptions
 				);
+			},
+			[formats, stories, storyFormatsDispatch]
+		),
+		publishStoryWithImages: React.useCallback(
+			async (storyId, fetcher) => {
+				const story = storyWithId(stories, storyId);
+				const format = formatWithNameAndVersion(
+					formats,
+					story.storyFormat,
+					story.storyFormatVersion
+				);
+				const formatProperties = await loadFormatProperties(format)(
+					storyFormatsDispatch
+				);
+
+				if (!formatProperties) {
+					throw new Error(`Couldn't load story format properties`);
+				}
+
+				const result = await prepareStoryImagesForExport(story, fetcher);
+
+				return {
+					html: publishStoryWithFormat(
+						result.story,
+						formatProperties.source,
+						getAppInfo()
+					),
+					result
+				};
 			},
 			[formats, stories, storyFormatsDispatch]
 		),

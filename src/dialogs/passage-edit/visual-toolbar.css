@@ -1,0 +1,7 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.visual-toolbar {
+	border-bottom: 1px solid var(--light-gray);
+	padding-bottom: calc(var(--grid-size) / 4);
+}
