@@ -1,0 +1,145 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.story-templates-content {
+	overflow-y: auto;
+	padding: 0 var(--grid-size) var(--grid-size);
+}
+
+.story-templates-select {
+	font: inherit;
+	max-width: 14em;
+	padding: 2px 4px;
+}
+
+.story-templates-hint {
+	color: var(--dark-gray);
+	font-size: 85%;
+	margin: calc(var(--grid-size) / 2) 0;
+}
+
+.story-templates-warning {
+	background: var(--faint-yellow, var(--faint-gray));
+	border-radius: var(--corner-round);
+	padding: calc(var(--grid-size) / 2) var(--grid-size);
+}
+
+.story-templates-empty {
+	padding: var(--grid-size) 0;
+}
+
+.story-templates-preview {
+	border: 1px solid var(--light-gray);
+	border-radius: 7px;
+	margin-bottom: var(--grid-size);
+	overflow: hidden;
+	position: sticky;
+	top: 0;
+	z-index: 1;
+}
+
+.template-section {
+	border: 1px solid var(--light-gray);
+	border-radius: var(--corner-round);
+	margin: 0 0 var(--grid-size);
+	padding: calc(var(--grid-size) / 2) var(--grid-size) var(--grid-size);
+}
+
+.template-section legend {
+	font-weight: bold;
+	padding: 0 0.3em;
+}
+
+.template-field {
+	align-items: center;
+	display: flex;
+	gap: var(--grid-size);
+	margin-top: calc(var(--grid-size) / 2);
+}
+
+.template-field-label {
+	flex: 0 0 11em;
+}
+
+.template-field-control {
+	align-items: center;
+	display: flex;
+	flex: 1;
+	gap: calc(var(--grid-size) / 2);
+	min-width: 0;
+}
+
+.template-field input[type='range'] {
+	flex: 1;
+	min-width: 60px;
+}
+
+.template-field input[type='color'] {
+	border: 1px solid var(--gray);
+	border-radius: 4px;
+	height: 28px;
+	padding: 1px;
+	width: 40px;
+}
+
+.template-color-text {
+	font-family: var(--font-monospaced);
+	width: 6.5em;
+}
+
+.template-number {
+	width: 4.5em;
+}
+
+.template-unit {
+	color: var(--dark-gray);
+}
+
+.template-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.template-field input,
+.template-field select,
+.template-menu-item input,
+.template-menu-item select,
+.template-css {
+	font: inherit;
+}
+
+.template-check {
+	cursor: pointer;
+}
+
+.template-menu-items {
+	list-style: none;
+	margin: var(--grid-size) 0;
+	padding: 0;
+}
+
+.template-menu-item {
+	border-bottom: 1px solid var(--light-gray);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 4px 0;
+}
+
+.template-menu-item-row {
+	align-items: center;
+	display: flex;
+	gap: 4px;
+}
+
+.template-code,
+.template-css {
+	font-family: var(--font-monospaced);
+}
+
+.template-css {
+	box-sizing: border-box;
+	min-height: 8em;
+	resize: vertical;
+	width: 100%;
+}

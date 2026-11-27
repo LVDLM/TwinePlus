@@ -2,6 +2,7 @@ import {
 	IconBold,
 	IconHeading,
 	IconItalic,
+	IconLayout,
 	IconLink,
 	IconSeparatorHorizontal
 } from '@tabler/icons';
@@ -31,6 +32,14 @@ import {
 	toggleWrap
 } from '../../codemirror/visual-commands';
 import {InsertImageButton} from './insert-image-button';
+import {updatePassage} from '../../store/stories';
+import {
+	StoryTemplate,
+	tagsWithTemplate,
+	templateForPassage
+} from '../../util/story-templates';
+import {useDialogsContext} from '../context';
+import {StoryTemplatesDialog} from '../story-templates';
 import './visual-toolbar.css';
 
 export interface VisualToolbarProps {
@@ -39,6 +48,7 @@ export interface VisualToolbarProps {
 	editor?: CodeMirror.Editor;
 	passage: Passage;
 	story: Story;
+	templates: StoryTemplate[];
 }
 
 function escapeAttribute(value: string) {
@@ -46,7 +56,29 @@ function escapeAttribute(value: string) {
 }
 
 export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
-	const {dialect, disabled, editor, passage, story} = props;
+	const {dialect, disabled, editor, passage, story, templates} = props;
+	const {dispatch: dialogsDispatch} = useDialogsContext();
+	const currentTemplate = templateForPassage(templates, passage);
+
+	function openTemplates() {
+		dialogsDispatch({
+			type: 'addDialog',
+			component: StoryTemplatesDialog,
+			props: {storyId: story.id}
+		});
+	}
+
+	function chooseTemplate(template: StoryTemplate) {
+		dispatch(
+			updatePassage(
+				story,
+				passage,
+				{tags: tagsWithTemplate(passage.tags, template)},
+				{dontUpdateOthers: true}
+			),
+			t('dialogs.passageEdit.visual.undoChangeTemplate')
+		);
+	}
 	const [linkTarget, setLinkTarget] = React.useState('');
 	const {dispatch} = useUndoableStoriesContext();
 	const {t} = useTranslation();
@@ -174,6 +206,32 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 								: undefined
 					})}
 					value={linkTarget}
+				/>
+				<MenuButton
+					disabled={disabled}
+					icon={<IconLayout />}
+					items={[
+						...templates.map(template => ({
+							checkable: true as const,
+							checked: template.id === currentTemplate?.id,
+							label: template.isDefault
+								? `${template.name} (${t('dialogs.storyTemplates.default')})`
+								: template.name,
+							onClick: () => chooseTemplate(template)
+						})),
+						...(templates.length > 0 ? [{separator: true as const}] : []),
+						{
+							label: t('dialogs.passageEdit.visual.manageTemplates'),
+							onClick: openTemplates
+						}
+					]}
+					label={
+						currentTemplate
+							? t('dialogs.passageEdit.visual.templateNamed', {
+									name: currentTemplate.name
+							  })
+							: t('dialogs.passageEdit.visual.template')
+					}
 				/>
 				<InsertImageButton
 					disabled={disabled}

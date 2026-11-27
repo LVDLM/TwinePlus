@@ -233,7 +233,11 @@
 				"showVisual": "Visual",
 				"imagePassageInfo": "{{name}} · {{type}} · {{size}} KB",
 				"imagePassageBroken": "Este pasaje debería contener una imagen, pero no se han podido leer sus datos.",
-				"imagePassageHelp": "Este pasaje guarda una imagen incrustada. Úsala en otros pasajes con {{tag}}. Si borras este pasaje, la imagen desaparece de la historia."
+				"imagePassageHelp": "Este pasaje guarda una imagen incrustada. Úsala en otros pasajes con {{tag}}. Si borras este pasaje, la imagen desaparece de la historia.",
+				"template": "Plantilla",
+				"templateNamed": "Plantilla: {{name}}",
+				"manageTemplates": "Gestionar plantillas…",
+				"undoChangeTemplate": "Cambiar plantilla"
 			}
 		},
 		"passageTags": {
@@ -317,6 +321,83 @@
 			"stats": {
 				"title": "Estadísticas de la historia"
 			}
+		},
+		"storyTemplates": {
+			"title": "Plantillas de aspecto",
+			"template": "Plantilla",
+			"default": "por defecto",
+			"new": "Nueva plantilla",
+			"newPrompt": "¿Cómo se llama la nueva plantilla? (p. ej. Combate, Flashback)",
+			"emptyName": "Escribe un nombre.",
+			"copyName": "{{name}} (copia)",
+			"makeDefault": "Usar por defecto",
+			"empty": "Esta historia todavía no tiene plantillas. Crea una para definir el fondo, la tipografía, los bordes y el menú de la historia publicada.",
+			"createFirst": "Crear plantilla por defecto",
+			"defaultHint": "Esta es la plantilla por defecto: se aplica a todos los pasajes que no tengan otra.",
+			"taggedHint": "Se aplica a los pasajes que la elijan en el editor visual (por dentro, llevan la etiqueta {{tag}}).",
+			"unsupportedFormat": "Las plantillas funcionan con Harlowe y SugarCube. Con {{format}} la vista previa funciona, pero el CSS generado puede no aplicarse al publicar.",
+			"cssHint": "CSS adicional que se añade después del generado. Úsalo para retoques que los controles no cubren.",
+			"itemType": "Tipo de elemento",
+			"itemLabel": "Texto del menú",
+			"moveUp": "Subir",
+			"moveDown": "Bajar",
+			"addItem": "Añadir elemento al menú",
+			"sections": {
+				"page": "Página",
+				"box": "Caja del texto",
+				"text": "Texto y enlaces",
+				"menu": "Menú",
+				"css": "CSS adicional"
+			},
+			"fields": {
+				"pageBackground": "Color de fondo",
+				"pageBackgroundImage": "Imagen de fondo",
+				"hideFormatSidebar": "Ocultar la barra propia del formato (deshacer/rehacer)",
+				"boxTransparent": "Caja transparente",
+				"boxBackground": "Fondo de la caja",
+				"maxWidth": "Ancho máximo",
+				"padding": "Margen interior",
+				"borderStyle": "Borde",
+				"borderWidth": "Grosor del borde",
+				"borderColor": "Color del borde",
+				"borderRadius": "Esquinas redondeadas",
+				"shadow": "Sombra",
+				"font": "Tipografía",
+				"customFont": "Nombre de la fuente",
+				"fontSize": "Tamaño de letra",
+				"lineHeight": "Interlineado",
+				"textAlign": "Alineación",
+				"textColor": "Color del texto",
+				"linkColor": "Color de los enlaces",
+				"linkHoverColor": "Enlaces al pasar el ratón",
+				"menuPosition": "Posición del menú",
+				"menuBackground": "Fondo del menú",
+				"menuColor": "Texto del menú"
+			},
+			"borderStyles": {
+				"none": "Sin borde",
+				"solid": "Continuo",
+				"double": "Doble",
+				"dashed": "Discontinuo",
+				"dotted": "Punteado"
+			},
+			"fonts": {
+				"serif": "Con serifa (Georgia)",
+				"sans": "Sin serifa (Helvetica)",
+				"mono": "Monoespaciada (Courier)",
+				"custom": "Otra…"
+			},
+			"alignments": {
+				"left": "Izquierda",
+				"justify": "Justificada",
+				"center": "Centrada"
+			},
+			"menuPositions": {
+				"none": "Sin menú",
+				"top": "Arriba",
+				"left": "Lateral izquierdo",
+				"right": "Lateral derecho"
+			}
 		}
 	},
 	"electron": {
@@ -377,7 +458,8 @@
 				"snapToGrid": "Ajustar a la cuadrícula",
 				"startStoryHere": "Empezar la historia aquí",
 				"stylesheet": "Hoja de estilos",
-				"testFromHere": "Probar desde aquí"
+				"testFromHere": "Probar desde aquí",
+				"templates": "Plantillas"
 			},
 			"topBar": {
 				"editJavaScript": "Editar JavaScript de la historia",

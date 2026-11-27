@@ -22,6 +22,7 @@ import {
 	enableVisualDecorations
 } from '../../codemirror/visual-decorations';
 import {toggleWrap} from '../../codemirror/visual-commands';
+import {storyTemplates, templateForPassage} from '../../util/story-templates';
 import {dialectSyntax} from '../../util/visual-markup';
 
 export interface PassageEditContentsProps {
@@ -54,6 +55,11 @@ export const PassageEditContents: React.FC<
 	const visual =
 		prefs.useCodeMirror && prefs.passageEditorMode === 'visual' && !imagePassage;
 	const dialect = dialectForFormat(story.storyFormat);
+	const templates = React.useMemo(
+		() => storyTemplates(story),
+		[story.stylesheet]
+	);
+	const template = visual ? templateForPassage(templates, passage) : undefined;
 
 	// Keep the latest story in a ref so image lookups see new image passages
 	// without re-creating decorations on every passage text change.
@@ -169,6 +175,7 @@ export const PassageEditContents: React.FC<
 					editor={cmEditor}
 					passage={passage}
 					story={story}
+					templates={templates}
 				/>
 			)}
 			{!visual && !imagePassage && prefs.useCodeMirror && storyFormatExtensionsEnabled && (
@@ -191,6 +198,7 @@ export const PassageEditContents: React.FC<
 					story={story}
 					storyFormat={storyFormat}
 					storyFormatExtensionsDisabled={!storyFormatExtensionsEnabled}
+					template={template}
 					visual={visual}
 				/>
 			</ErrorBoundary>

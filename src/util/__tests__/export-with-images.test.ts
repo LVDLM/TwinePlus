@@ -132,6 +132,15 @@ describe('inlineStoryImages', () => {
 		expect(result.passages[0].text).toContain('https://example.com');
 	});
 
+	it('inlines embedded images used in the stylesheet', () => {
+		const story = storyWithImages();
+
+		story.stylesheet = 'html { background-image: url("img/foto.png"); }';
+		expect(inlineStoryImages(story).stylesheet).toBe(
+			`html { background-image: url("${pngDataUri}"); }`
+		);
+	});
+
 	it('keeps image passages for SugarCube', () => {
 		const story = storyWithImages();
 

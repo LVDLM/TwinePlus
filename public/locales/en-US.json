@@ -230,7 +230,11 @@
 				"showVisual": "Visual",
 				"imagePassageInfo": "{{name}} · {{type}} · {{size}} KB",
 				"imagePassageBroken": "This passage should contain an image, but its data couldn't be read.",
-				"imagePassageHelp": "This passage stores an embedded image. Use it in other passages with {{tag}}. Deleting this passage removes the image from the story."
+				"imagePassageHelp": "This passage stores an embedded image. Use it in other passages with {{tag}}. Deleting this passage removes the image from the story.",
+				"template": "Template",
+				"templateNamed": "Template: {{name}}",
+				"manageTemplates": "Manage Templates…",
+				"undoChangeTemplate": "Change Template"
 			}
 		},
 		"passageTags": {
@@ -309,6 +313,83 @@
 		"storyTags": {
 			"noTags": "No tags have been added to your stories.",
 			"title": "Story Tags"
+		},
+		"storyTemplates": {
+			"title": "Look Templates",
+			"template": "Template",
+			"default": "default",
+			"new": "New Template",
+			"newPrompt": "What should the new template be named? (e.g. Combat, Flashback)",
+			"emptyName": "Please enter a name.",
+			"copyName": "{{name}} (copy)",
+			"makeDefault": "Use as Default",
+			"empty": "This story doesn't have any templates yet. Create one to set the background, typography, borders and menu of the published story.",
+			"createFirst": "Create Default Template",
+			"defaultHint": "This is the default template: it applies to every passage that doesn't use another one.",
+			"taggedHint": "Applies to passages that choose it in the visual editor (they get the tag {{tag}}).",
+			"unsupportedFormat": "Templates work with Harlowe and SugarCube. With {{format}} the preview works, but the generated CSS may not apply when published.",
+			"cssHint": "Extra CSS added after the generated CSS. Use it for tweaks the controls don't cover.",
+			"itemType": "Item type",
+			"itemLabel": "Menu text",
+			"moveUp": "Move Up",
+			"moveDown": "Move Down",
+			"addItem": "Add Menu Item",
+			"sections": {
+				"page": "Page",
+				"box": "Text Box",
+				"text": "Text and Links",
+				"menu": "Menu",
+				"css": "Extra CSS"
+			},
+			"fields": {
+				"pageBackground": "Background color",
+				"pageBackgroundImage": "Background image",
+				"hideFormatSidebar": "Hide the story format's own sidebar (undo/redo)",
+				"boxTransparent": "Transparent box",
+				"boxBackground": "Box background",
+				"maxWidth": "Maximum width",
+				"padding": "Inner margin",
+				"borderStyle": "Border",
+				"borderWidth": "Border width",
+				"borderColor": "Border color",
+				"borderRadius": "Rounded corners",
+				"shadow": "Shadow",
+				"font": "Typeface",
+				"customFont": "Font name",
+				"fontSize": "Font size",
+				"lineHeight": "Line height",
+				"textAlign": "Alignment",
+				"textColor": "Text color",
+				"linkColor": "Link color",
+				"linkHoverColor": "Link hover color",
+				"menuPosition": "Menu position",
+				"menuBackground": "Menu background",
+				"menuColor": "Menu text"
+			},
+			"borderStyles": {
+				"none": "None",
+				"solid": "Solid",
+				"double": "Double",
+				"dashed": "Dashed",
+				"dotted": "Dotted"
+			},
+			"fonts": {
+				"serif": "Serif (Georgia)",
+				"sans": "Sans serif (Helvetica)",
+				"mono": "Monospaced (Courier)",
+				"custom": "Other…"
+			},
+			"alignments": {
+				"left": "Left",
+				"justify": "Justified",
+				"center": "Centered"
+			},
+			"menuPositions": {
+				"none": "No menu",
+				"top": "Top",
+				"left": "Left side",
+				"right": "Right side"
+			}
 		}
 	},
 	"electron": {
@@ -369,7 +450,8 @@
 				"snapToGrid": "Snap to Grid",
 				"startStoryHere": "Start Story Here",
 				"stylesheet": "Stylesheet",
-				"testFromHere": "Test From Here"
+				"testFromHere": "Test From Here",
+				"templates": "Templates"
 			},
 			"topBar": {
 				"editJavaScript": "Edit Story JavaScript",

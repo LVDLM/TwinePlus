@@ -185,6 +185,12 @@ export function inlineStoryImages(story: Story): Story {
 
 	return {
 		...story,
+		// Template backgrounds refer to embedded images with url("img/...").
+		stylesheet: story.stylesheet.replace(
+			/url\(\s*(["']?)([^"')]+)\1\s*\)/g,
+			(match, quote, src) =>
+				byName.has(src) ? `url("${byName.get(src)}")` : match
+		),
 		passages: story.passages
 			.filter(p => keepImagePassages || !isImagePassage(p))
 			.map(p =>

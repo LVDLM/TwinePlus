@@ -5,6 +5,9 @@ import {CodeArea} from '../../components/control/code-area';
 import {usePrefsContext} from '../../store/prefs';
 import {Passage, Story} from '../../store/stories';
 import {StoryFormat} from '../../store/story-formats';
+import {StoryTemplate} from '../../util/story-templates';
+import {displayableImageSrc} from '../../util/story-images';
+import {TemplateFrame} from '../../components/story-template/template-preview';
 import {useCodeMirrorPassageHints} from '../../store/use-codemirror-passage-hints';
 import {useFormatCodeMirrorMode} from '../../store/use-format-codemirror-mode';
 import {codeMirrorOptionsFromPrefs} from '../../util/codemirror-options';
@@ -18,6 +21,8 @@ export interface PassageTextProps {
 	storyFormat: StoryFormat;
 	storyFormatExtensionsDisabled?: boolean;
 	visual?: boolean;
+	/** Template whose look the editor shows, in visual mode. */
+	template?: StoryTemplate;
 }
 
 export const PassageText: React.FC<PassageTextProps> = props => {
@@ -29,8 +34,13 @@ export const PassageText: React.FC<PassageTextProps> = props => {
 		story,
 		storyFormat,
 		storyFormatExtensionsDisabled,
-		visual
+		visual,
+		template
 	} = props;
+	const resolveImageSrc = React.useCallback(
+		(src: string) => displayableImageSrc(story, src),
+		[story]
+	);
 	const [localText, setLocalText] = React.useState(passage.text);
 	const {prefs} = usePrefsContext();
 	const autocompletePassageNames = useCodeMirrorPassageHints(story);
@@ -165,22 +175,36 @@ export const PassageText: React.FC<PassageTextProps> = props => {
 		]
 	);
 
+	const codeArea = (
+		<CodeArea
+			editorDidMount={handleMount}
+			fontFamily={visual ? undefined : prefs.passageEditorFontFamily}
+			fontScale={template ? undefined : prefs.passageEditorFontScale}
+			id={`passage-dialog-passage-text-code-area-${passage.id}`}
+			label={t('dialogs.passageEdit.passageTextEditorLabel')}
+			labelHidden
+			onBlur={flushPendingChange}
+			onChangeEditor={onEditorChange}
+			onChangeText={handleLocalChangeText}
+			options={options}
+			useCodeMirror={prefs.useCodeMirror}
+			value={localText}
+		/>
+	);
+
 	return (
 		<DialogEditor ref={codeAreaContainerRef}>
-			<CodeArea
-				editorDidMount={handleMount}
-				fontFamily={visual ? undefined : prefs.passageEditorFontFamily}
-				fontScale={prefs.passageEditorFontScale}
-				id={`passage-dialog-passage-text-code-area-${passage.id}`}
-				label={t('dialogs.passageEdit.passageTextEditorLabel')}
-				labelHidden
-				onBlur={flushPendingChange}
-				onChangeEditor={onEditorChange}
-				onChangeText={handleLocalChangeText}
-				options={options}
-				useCodeMirror={prefs.useCodeMirror}
-				value={localText}
-			/>
+			{template ? (
+				<TemplateFrame
+					className="passage-template-frame"
+					resolveImageSrc={resolveImageSrc}
+					template={template}
+				>
+					{codeArea}
+				</TemplateFrame>
+			) : (
+				codeArea
+			)}
 		</DialogEditor>
 	);
 };

@@ -1,0 +1,114 @@
+/* Mimics the published page using the --tpl-* variables of a template. */
+
+.template-frame {
+	background-color: var(--tpl-page-bg);
+	background-image: var(--tpl-page-image);
+	background-position: center;
+	background-size: cover;
+	box-sizing: border-box;
+	color: var(--tpl-text);
+	display: flex;
+	font-family: var(--tpl-font);
+	font-size: var(--tpl-font-size);
+	line-height: var(--tpl-line-height);
+	min-height: 100%;
+	position: relative;
+}
+
+.template-frame.menu-top {
+	flex-direction: column;
+}
+
+.template-frame.menu-right {
+	flex-direction: row-reverse;
+}
+
+.template-frame-menu {
+	background: var(--tpl-menu-bg);
+	box-sizing: border-box;
+	color: var(--tpl-menu-text);
+	display: flex;
+	flex-shrink: 0;
+	font-size: 0.85em;
+	gap: 0.4em 1.2em;
+	padding: 0.6em 1em;
+}
+
+.template-frame.menu-top .template-frame-menu {
+	flex-wrap: wrap;
+	justify-content: center;
+}
+
+.template-frame.menu-left .template-frame-menu,
+.template-frame.menu-right .template-frame-menu {
+	flex-direction: column;
+	width: 160px;
+}
+
+.template-frame-menu-item.type-link,
+.template-frame-menu-item.type-undo,
+.template-frame-menu-item.type-restart,
+.template-frame-menu-item.type-save,
+.template-frame-menu-item.type-load {
+	border-bottom: 1px solid currentColor;
+	cursor: default;
+}
+
+.template-frame-menu-item.type-code {
+	font-family: monospace;
+	opacity: 0.8;
+}
+
+.template-frame-menu-empty {
+	opacity: 0.5;
+}
+
+.template-frame-page {
+	box-sizing: border-box;
+	flex-grow: 1;
+	min-width: 0;
+	padding: 1.2em 0.8em;
+}
+
+.template-frame-box {
+	background: var(--tpl-box-bg);
+	border: var(--tpl-border);
+	border-radius: var(--tpl-radius);
+	box-shadow: var(--tpl-shadow);
+	box-sizing: border-box;
+	margin: 0 auto;
+	max-width: var(--tpl-max-width);
+	padding: var(--tpl-padding);
+	text-align: var(--tpl-align);
+}
+
+.template-frame-link {
+	border-bottom: 1px solid currentColor;
+	color: var(--tpl-link);
+}
+
+.template-frame-link.hover {
+	color: var(--tpl-link-hover);
+}
+
+/* The small preview in the template editor. */
+
+.template-preview {
+	border-radius: 6px;
+	font-size: calc(var(--tpl-font-size) * 0.8);
+	min-height: 220px;
+	overflow: hidden;
+}
+
+.template-preview h3 {
+	font-size: 1.4em;
+	margin: 0 0 0.4em;
+}
+
+.template-preview p {
+	margin: 0 0 0.6em;
+}
+
+.template-preview .template-frame-box {
+	padding: calc(var(--tpl-padding) * 0.6);
+}
