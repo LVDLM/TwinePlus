@@ -1,0 +1,871 @@
+/*
+Turns an EPUB into a Twine story, in one of two ways:
+
+- Pages: every document of the book (usually a chapter or page) becomes a
+  passage, split further wherever a numbered section starts. Links between
+  documents become passage links. Suited to novels and illustrated books.
+  This follows the "pages" mode of ePub2Twine.
+
+- Paragraphs: the whole book is split into numbered sections, as in
+  gamebooks ("pasa al 23"). Section starts are recognized from several clues
+  (emphasized numbers, numbers at the start of a line, targets of internal
+  links) and only the longest increasing run of numbers is kept, which drops
+  stray numbers in the text. Jumps written in the text become links.
+
+The result comes with a report on what was found, so the author can judge
+the quality of the conversion.
+*/
+
+import {v4 as uuid} from '@lukeed/uuid';
+import {Passage, passageDefaults, Story, storyDefaults} from '../../store/stories';
+import {imageFolder, imagePassageTag, safeFileName, uniqueFileName} from '../story-images';
+import {dialectForFormat} from '../visual-markup';
+import {
+	documentBody,
+	dirName,
+	EpubBook,
+	EpubDocument,
+	resolvePath
+} from './epub-book';
+import {isBlock, localName, MarkupContext, nodesToMarkup} from './epub-markup';
+
+export type EpubImportMode = 'pages' | 'paragraphs';
+
+export interface EpubImportOptions {
+	mode: EpubImportMode;
+	storyFormat: string;
+	storyFormatVersion: string;
+	/** Name of the new story; the book title by default. */
+	storyName?: string;
+	/**
+	 * Pages mode: add a "Continuar" link to the next passage in passages
+	 * without links, so a linear book can be read from start to end.
+	 */
+	continueLinks?: boolean;
+}
+
+export interface EpubImportReport {
+	mode: EpubImportMode;
+	title: string;
+	author: string;
+	passageCount: number;
+	linkCount: number;
+	imageCount: number;
+	/** Paragraphs mode: the highest section number found. */
+	highestNumber?: number;
+	/** Paragraphs mode: numbers between 1 and the highest that weren't found. */
+	missingNumbers: number[];
+	/** Passages without links: endings, or sections whose jumps weren't recognized. */
+	deadEnds: string[];
+	/** Passages no other passage links to (other than the first). */
+	unreachable: string[];
+	/** Repeated lines removed as running headers or page numbers. */
+	removedLines: {text: string; count: number}[];
+}
+
+export interface EpubImportResult {
+	story: Story;
+	report: EpubImportReport;
+}
+
+interface Section {
+	name: string;
+	nodes: Node[];
+	/** Number of the section in paragraphs mode. */
+	number?: number;
+}
+
+interface Sections {
+	sections: Section[];
+	/** Passage name for "path#id" or "path" (start of a document). */
+	targets: Map<string, string>;
+	/** Section numbers that exist, as strings. */
+	numbers: Set<string>;
+	/** Passage for a document file name, for "página N" style fallbacks. */
+	fileTargets: Map<string, string>;
+}
+
+const numberPattern = /^\s*(?:§\s*)?(\d{1,4})\s*[.:)\-–—]?\s*$/;
+
+function numberOf(element: Element) {
+	return numberPattern.exec(element.textContent ?? '')?.[1];
+}
+
+function hasBlockChild(element: Element): boolean {
+	return Array.from(element.children).some(
+		child => isBlock(child) || hasBlockChild(child)
+	);
+}
+
+function isLeafBlock(element: Element) {
+	return isBlock(element) && !hasBlockChild(element);
+}
+
+/** Whether an element looks like a highlighted section number. */
+function isEmphasized(element: Element) {
+	const name = localName(element);
+	const className = element.getAttribute('class') ?? '';
+	const style = (element.getAttribute('style') ?? '').toLowerCase();
+
+	return (
+		/^h[1-6]$/.test(name) ||
+		name === 'b' ||
+		name === 'strong' ||
+		element.querySelector('b, strong') !== null ||
+		/font|num|par|sec|title|head|cent|bold|big/i.test(className) ||
+		element.querySelector('[class*="font"], [class*="num"]') !== null ||
+		/bold|font-weight|font-size|large|center/.test(style) ||
+		element.getAttribute('align') === 'center'
+	);
+}
+
+/** Whether a node starts a line: only whitespace or a <br> before it. */
+function atLineStart(node: Node): boolean {
+	let previous = node.previousSibling;
+
+	while (previous) {
+		if (previous.nodeType === 3 && !(previous.nodeValue ?? '').trim()) {
+			previous = previous.previousSibling;
+			continue;
+		}
+
+		return localName(previous) === 'br';
+	}
+
+	const parent = node.parentNode;
+
+	if (!parent || parent.nodeType !== 1) {
+		return true;
+	}
+
+	return isBlock(parent) || localName(parent) === 'body' || atLineStart(parent);
+}
+
+/**
+ * Returns the element whose children are the real content of a document,
+ * skipping wrappers like <body><div><section>...</section></div></body>.
+ */
+function contentRoot(doc: Document) {
+	let root = documentBody(doc);
+
+	for (;;) {
+		const elements = Array.from(root.children);
+		const hasText = Array.from(root.childNodes).some(
+			node => node.nodeType === 3 && (node.nodeValue ?? '').trim()
+		);
+
+		if (
+			elements.length === 1 &&
+			!hasText &&
+			/^(div|section|article|main)$/.test(localName(elements[0]))
+		) {
+			root = elements[0];
+		} else {
+			return root;
+		}
+	}
+}
+
+function uniqueName(name: string, taken: Set<string>) {
+	let result = name;
+	let suffix = 2;
+
+	while (taken.has(result)) {
+		result = `${name} (${suffix++})`;
+	}
+
+	taken.add(result);
+	return result;
+}
+
+/** Records the ids of elements inside some nodes as targets of a passage. */
+function addIdTargets(
+	nodes: Node[],
+	path: (node: Node) => string | undefined,
+	name: string,
+	targets: Map<string, string>
+) {
+	for (const node of nodes) {
+		const elements: Element[] = [];
+
+		if (node.nodeType === 1) {
+			elements.push(node as Element);
+		}
+
+		if (node.nodeType === 1 || node.nodeType === 11) {
+			elements.push(...Array.from((node as Element).querySelectorAll('[id]')));
+		}
+
+		for (const element of elements) {
+			const id = element.getAttribute('id');
+			const docPath = path(node);
+
+			if (id && docPath && !targets.has(`${docPath}#${id}`)) {
+				targets.set(`${docPath}#${id}`, name);
+			}
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Pages mode
+
+/**
+ * Name for a document in pages mode, from ePub2Twine: epl12 stays as it is,
+ * a bare number becomes "Párrafo 12" and anything else is capitalized.
+ */
+export function pageNameFromFileName(fileName: string) {
+	const clean = fileName.replace(/\.(xhtml|html|htm|xml)$/i, '').toLowerCase();
+
+	if (clean.startsWith('epl')) {
+		return clean;
+	}
+
+	const numeric = /^(\d+)$/.exec(clean);
+
+	if (numeric) {
+		return `Párrafo ${numeric[1]}`;
+	}
+
+	return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+function pageName(document: EpubDocument) {
+	const heading = Array.from(
+		documentBody(document.doc).querySelectorAll('h1, h2, h3')
+	)
+		.map(h => (h.textContent ?? '').replace(/\s+/g, ' ').trim())
+		.find(text => text && !/^\d+$/.test(text));
+
+	return heading && heading.length <= 60
+		? heading
+		: pageNameFromFileName(document.fileName);
+}
+
+function pageSections(book: EpubBook): Sections {
+	const sections: Section[] = [];
+	const targets = new Map<string, string>();
+	const fileTargets = new Map<string, string>();
+	const numbers = new Set<string>();
+	const taken = new Set<string>();
+
+	for (const document of book.documents) {
+		const root = contentRoot(document.doc);
+		const baseName = pageName(document);
+		let current: Section = {name: '', nodes: []};
+		let currentLabel = baseName;
+		const docSections: Section[] = [];
+
+		const flush = () => {
+			if (current.nodes.length > 0 || currentLabel !== baseName) {
+				current.name = uniqueName(currentLabel, taken);
+				docSections.push(current);
+			}
+		};
+
+		for (const node of Array.from(root.childNodes)) {
+			const element = node.nodeType === 1 ? (node as Element) : undefined;
+			const number = element && numberOf(element);
+
+			if (element && number && isEmphasized(element)) {
+				flush();
+				current = {name: '', nodes: [], number: Number(number)};
+				currentLabel = number;
+				numbers.add(number);
+
+				const id = element.getAttribute('id');
+
+				if (id) {
+					targets.set(`${document.path}#${id}`, number);
+				}
+			} else if (node.nodeType === 1 || (node.nodeValue ?? '').trim()) {
+				current.nodes.push(node);
+			}
+		}
+
+		flush();
+
+		if (docSections.length === 0) {
+			docSections.push({name: uniqueName(baseName, taken), nodes: []});
+		}
+
+		for (const section of docSections) {
+			addIdTargets(section.nodes, () => document.path, section.name, targets);
+		}
+
+		targets.set(document.path, docSections[0].name);
+		fileTargets.set(document.fileName.toLowerCase(), docSections[0].name);
+		sections.push(...docSections);
+	}
+
+	return {sections, targets, numbers, fileTargets};
+}
+
+// ---------------------------------------------------------------------------
+// Paragraphs mode
+
+interface Marker {
+	document: EpubDocument;
+	node: Element;
+	/** Content starts after the marker, or includes it. */
+	position: 'after' | 'before';
+	number: number;
+}
+
+/**
+ * Indexes of the longest strictly increasing subsequence of numbers. Among
+ * equally long ones, the one with the fewest skipped numbers (counting from
+ * 1) wins, so a stray "50" can't replace the real "4" in 1, 2, 3, 50, 4.
+ */
+export function longestIncreasingRun(values: number[]) {
+	const length: number[] = [];
+	const gaps: number[] = [];
+	const previous: number[] = [];
+	let best = -1;
+
+	const better = (len: number, gap: number, otherLen: number, otherGap: number) =>
+		len > otherLen || (len === otherLen && gap < otherGap);
+
+	values.forEach((value, i) => {
+		length[i] = 1;
+		gaps[i] = Math.max(value - 1, 0);
+		previous[i] = -1;
+
+		for (let j = 0; j < i; j++) {
+			if (values[j] < value) {
+				const len = length[j] + 1;
+				const gap = gaps[j] + (value - values[j] - 1);
+
+				if (better(len, gap, length[i], gaps[i])) {
+					length[i] = len;
+					gaps[i] = gap;
+					previous[i] = j;
+				}
+			}
+		}
+
+		if (best === -1 || better(length[i], gaps[i], length[best], gaps[best])) {
+			best = i;
+		}
+	});
+
+	const result: number[] = [];
+
+	for (let i = best; i !== -1; i = previous[i]) {
+		result.unshift(i);
+	}
+
+	return result;
+}
+
+function internalLinkTargets(book: EpubBook) {
+	const targeted = new Map<string, string>();
+
+	for (const document of book.documents) {
+		for (const anchor of Array.from(document.doc.querySelectorAll('a[href]'))) {
+			const href = anchor.getAttribute('href') ?? '';
+			const number = numberOf(anchor);
+
+			if (!number || /^[a-z]+:/i.test(href) || !href.includes('#')) {
+				continue;
+			}
+
+			const path = resolvePath(dirName(document.path), href) || document.path;
+
+			targeted.set(`${path}#${href.split('#')[1]}`, number);
+		}
+	}
+
+	return targeted;
+}
+
+function findMarkers(book: EpubBook, strict: boolean) {
+	const targeted = internalLinkTargets(book);
+	const markers: Marker[] = [];
+
+	for (const document of book.documents) {
+		const visit = (parent: Element) => {
+			for (const element of Array.from(parent.children)) {
+				const id = element.getAttribute('id');
+				const targetNumber = id ? targeted.get(`${document.path}#${id}`) : undefined;
+				const number = numberOf(element);
+				const name = localName(element);
+
+				if (
+					number &&
+					isLeafBlock(element) &&
+					(!strict || isEmphasized(element) || targetNumber === number)
+				) {
+					markers.push({document, node: element, position: 'after', number: Number(number)});
+					continue;
+				}
+
+				if (
+					number &&
+					!isBlock(element) &&
+					name !== 'a' &&
+					name !== 'sup' &&
+					(isEmphasized(element) || targetNumber === number) &&
+					atLineStart(element)
+				) {
+					markers.push({document, node: element, position: 'after', number: Number(number)});
+					continue;
+				}
+
+				if (targetNumber) {
+					markers.push({
+						document,
+						node: element,
+						position: number === targetNumber ? 'after' : 'before',
+						number: Number(targetNumber)
+					});
+
+					if (number === targetNumber) {
+						continue;
+					}
+				}
+
+				visit(element);
+			}
+		};
+
+		visit(documentBody(document.doc));
+	}
+
+	// The same section is often marked twice in a row, e.g. an anchor
+	// followed by its bold number. Keep the first.
+
+	const unique = markers.filter(
+		(marker, index) => index === 0 || markers[index - 1].number !== marker.number
+	);
+
+	return longestIncreasingRun(unique.map(m => m.number)).map(i => unique[i]);
+}
+
+/**
+ * Copies the content between two points of the book, which may be in
+ * different documents.
+ */
+function contentBetween(
+	book: EpubBook,
+	start: Marker | undefined,
+	end: Marker | undefined
+): Node[] {
+	const startIndex = start ? book.documents.indexOf(start.document) : 0;
+	const endIndex = end ? book.documents.indexOf(end.document) : book.documents.length - 1;
+	const fragments: Node[] = [];
+
+	for (let index = startIndex; index <= endIndex; index++) {
+		const document = book.documents[index];
+		const body = documentBody(document.doc);
+		const range = document.doc.createRange();
+
+		if (start && index === startIndex) {
+			if (start.position === 'after') {
+				range.setStartAfter(start.node);
+			} else {
+				range.setStartBefore(start.node);
+			}
+		} else {
+			range.setStart(body, 0);
+		}
+
+		if (end && index === endIndex) {
+			range.setEndBefore(end.node);
+		} else {
+			range.setEnd(body, body.childNodes.length);
+		}
+
+		if (!range.collapsed) {
+			fragments.push(range.cloneContents());
+		}
+	}
+
+	return fragments;
+}
+
+function paragraphSections(book: EpubBook): Sections {
+	let markers = findMarkers(book, true);
+
+	if (markers.length < 10) {
+		// Some books don't highlight section numbers at all.
+
+		const loose = findMarkers(book, false);
+
+		if (loose.length > markers.length) {
+			markers = loose;
+		}
+	}
+
+	const sections: Section[] = [];
+	const targets = new Map<string, string>();
+	const numbers = new Set(markers.map(m => String(m.number)));
+	const docOf = new Map<Node, string>();
+
+	if (markers.length < 2) {
+		return {
+			sections: [
+				{
+					name: 'Inicio',
+					nodes: book.documents.map(d => documentBody(d.doc).cloneNode(true))
+				}
+			],
+			targets,
+			numbers: new Set(),
+			fileTargets: new Map()
+		};
+	}
+
+	const preamble = contentBetween(book, undefined, markers[0]);
+
+	if (preamble.some(node => (node.textContent ?? '').trim() || (node as Element).querySelector?.('img, image'))) {
+		sections.push({name: 'Inicio', nodes: preamble});
+	}
+
+	markers.forEach((marker, index) => {
+		const name = String(marker.number);
+		const nodes = contentBetween(book, marker, markers[index + 1]);
+		const id = marker.node.getAttribute('id');
+
+		if (id) {
+			targets.set(`${marker.document.path}#${id}`, name);
+		}
+
+		marker.node.querySelectorAll('[id]').forEach(element =>
+			targets.set(`${marker.document.path}#${element.getAttribute('id')}`, name)
+		);
+
+		// Fragments don't remember their document, so note it for links.
+
+		const startIndex = book.documents.indexOf(marker.document);
+
+		nodes.forEach((node, offset) =>
+			docOf.set(node, book.documents[startIndex + offset]?.path ?? marker.document.path)
+		);
+		addIdTargets(nodes, node => docOf.get(node), name, targets);
+		sections.push({name, nodes, number: marker.number});
+	});
+
+	return {sections, targets, numbers, fileTargets: new Map()};
+}
+
+// ---------------------------------------------------------------------------
+// Shared
+
+const linkPattern = /\[\[(?:[^\]]*?->)?([^\]]+?)\]\]/g;
+
+function linkTargetsIn(text: string) {
+	return Array.from(text.matchAll(linkPattern), match => match[1]);
+}
+
+const titleLikeLine = /[^.!?:;»"”…)\]]$/;
+
+/**
+ * Removes lines repeated across many passages, like running headers with the
+ * book title, and page numbers such as "– 12 –".
+ */
+function removeBoilerplate(texts: string[]) {
+	const counts = new Map<string, {count: number; passages: Set<number>}>();
+
+	texts.forEach((text, index) => {
+		for (const line of text.split('\n')) {
+			const trimmed = line.trim();
+
+			if (
+				trimmed.length >= 15 &&
+				trimmed.length <= 100 &&
+				!trimmed.includes('[[') &&
+				!trimmed.startsWith('<') &&
+				titleLikeLine.test(trimmed)
+			) {
+				const entry = counts.get(trimmed) ?? {count: 0, passages: new Set()};
+
+				entry.count++;
+				entry.passages.add(index);
+				counts.set(trimmed, entry);
+			}
+		}
+	});
+
+	const repeated = new Map(
+		Array.from(counts).filter(
+			([, entry]) => entry.count >= 3 && entry.passages.size >= 3
+		)
+	);
+	const pageNumbers = new Map<string, number>();
+	const pageNumber = /^[–—-]\s*\d{1,4}\s*[–—-]$/;
+
+	const cleaned = texts.map(text =>
+		text
+			.split('\n')
+			.filter(line => {
+				const trimmed = line.trim();
+
+				if (pageNumber.test(trimmed)) {
+					pageNumbers.set('– n –', (pageNumbers.get('– n –') ?? 0) + 1);
+					return false;
+				}
+
+				return !repeated.has(trimmed);
+			})
+			.join('\n')
+			.replace(/\n{3,}/g, '\n\n')
+			.trim()
+	);
+
+	return {
+		texts: cleaned,
+		removed: [
+			...Array.from(repeated, ([text, entry]) => ({text, count: entry.count})),
+			...Array.from(pageNumbers, ([text, count]) => ({
+				text: `Números de página (${text})`,
+				count
+			}))
+		].sort((a, b) => b.count - a.count)
+	};
+}
+
+/** Removes a section number left at the very start of its text. */
+function withoutLeadingNumber(text: string, number: number) {
+	const lines = text.split('\n');
+	const first = (lines[0] ?? '')
+		.replace(/''|\*\*|\/\/|[[\]§.:)\s]/g, '')
+		.replace(/->.*/, '');
+
+	return first === String(number) ? lines.slice(1).join('\n').trim() : text;
+}
+
+function layout(index: number, columns: number) {
+	return {
+		left: 100 + (index % columns) * 150,
+		top: 100 + Math.floor(index / columns) * 150
+	};
+}
+
+export async function epubToStory(
+	book: EpubBook,
+	options: EpubImportOptions
+): Promise<EpubImportResult> {
+	const dialect = dialectForFormat(options.storyFormat);
+	const {sections, targets, numbers, fileTargets} =
+		options.mode === 'pages' ? pageSections(book) : paragraphSections(book);
+	const pathOf = new Map<Document, string>(
+		book.documents.map(d => [d.doc, d.path])
+	);
+	const images = new Map<string, string>();
+
+	const documentPath = (node: Node) => {
+		// Cloned fragments keep their owner document.
+		return pathOf.get(node.ownerDocument ?? (node as Document)) ?? '';
+	};
+
+	const context: MarkupContext = {
+		dialect,
+		linkTarget(anchor) {
+			const href = anchor.getAttribute('href') ?? '';
+
+			if (!href || /^[a-z]+:/i.test(href)) {
+				return undefined;
+			}
+
+			const base = documentPath(anchor);
+			const path = resolvePath(dirName(base), href) || base;
+			const fragment = href.includes('#') ? href.split('#')[1] : '';
+			let target =
+				(fragment && targets.get(`${path}#${fragment}`)) || targets.get(path);
+			const label = anchor.textContent ?? '';
+
+			if (options.mode === 'pages') {
+				// From ePub2Twine: "pasa a la página 12" leads to section 12.
+
+				const page = /p[aá]gina\s+(\d+)/i.exec(label);
+
+				if (page && numbers.has(page[1])) {
+					target = page[1];
+				}
+			} else if (!target && numberPattern.test(label)) {
+				const number = numberPattern.exec(label)![1];
+
+				target = numbers.has(number) ? number : undefined;
+			}
+
+			return target;
+		},
+		numberTarget(text) {
+			return options.mode === 'paragraphs' && numbers.has(text) ? text : undefined;
+		},
+		phraseTarget(number, phrase) {
+			if (numbers.has(number)) {
+				return number;
+			}
+
+			if (options.mode === 'pages' && /p[aá]gina|page/i.test(phrase)) {
+				const file = Array.from(fileTargets.keys()).find(name =>
+					name.includes(`epl${number}`)
+				);
+
+				return file ? fileTargets.get(file) : undefined;
+			}
+
+			return undefined;
+		},
+		imageSource(image) {
+			const src =
+				image.getAttribute('src') ??
+				image.getAttribute('xlink:href') ??
+				image.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ??
+				image.getAttribute('href');
+
+			if (!src || /^[a-z]+:/i.test(src)) {
+				return src && /^https?:/i.test(src) ? src : undefined;
+			}
+
+			const path = resolvePath(dirName(documentPath(image)), src);
+
+			if (!images.has(path)) {
+				const name = uniqueFileName(
+					safeFileName(path.split('/').pop() ?? 'imagen'),
+					Array.from(images.values(), v => v.substring(imageFolder.length))
+				);
+
+				images.set(path, `${imageFolder}${name}`);
+			}
+
+			return images.get(path);
+		}
+	};
+
+	let texts = sections.map(section => {
+		const text = nodesToMarkup(section.nodes, context);
+
+		return section.number === undefined
+			? text
+			: withoutLeadingNumber(text, section.number);
+	});
+
+	const boilerplate = removeBoilerplate(texts);
+
+	texts = boilerplate.texts;
+
+	if (options.mode === 'pages' && options.continueLinks !== false) {
+		// A passage needs a way forward unless one of its links already leads
+		// to a later passage (e.g. a choice in an illustrated gamebook).
+
+		const order = new Map(sections.map((section, index) => [section.name, index]));
+
+		texts = texts.map((text, index) =>
+			index < texts.length - 1 &&
+			!linkTargetsIn(text).some(target => (order.get(target) ?? -1) > index)
+				? `${text}\n\n[[Continuar->${sections[index + 1].name}]]`.trim()
+				: text
+		);
+	}
+
+	const storyId = uuid();
+	const columns = Math.max(5, Math.ceil(Math.sqrt(sections.length * 1.5)));
+	const passages: Passage[] = sections.map((section, index) => ({
+		...passageDefaults(),
+		...layout(index, columns),
+		id: uuid(),
+		story: storyId,
+		name: section.name,
+		text: texts[index]
+	}));
+
+	// Embedded images, in the img/ convention used by the visual editor.
+
+	let imageCount = 0;
+
+	for (const [path, name] of images) {
+		const data = await book.readImage(path);
+
+		if (!data) {
+			continue;
+		}
+
+		const mimeType =
+			book.imageTypes.get(path) ??
+			(/\.svg$/i.test(path)
+				? 'image/svg+xml'
+				: /\.png$/i.test(path)
+				? 'image/png'
+				: /\.gif$/i.test(path)
+				? 'image/gif'
+				: 'image/jpeg');
+
+		passages.push({
+			...passageDefaults(),
+			...layout(sections.length + columns + imageCount, columns),
+			id: uuid(),
+			story: storyId,
+			name,
+			tags: [imagePassageTag],
+			text: `data:${mimeType};base64,${data}`
+		});
+		imageCount++;
+	}
+
+	// Report.
+
+	const textPassages = passages.slice(0, sections.length);
+	const linked = new Set<string>();
+	let linkCount = 0;
+
+	for (const passage of textPassages) {
+		const found = linkTargetsIn(passage.text);
+
+		linkCount += found.length;
+		found.forEach(target => linked.add(target));
+	}
+
+	const sectionNumbers = sections
+		.map(s => s.number)
+		.filter((n): n is number => n !== undefined);
+	const highestNumber =
+		sectionNumbers.length > 0 ? Math.max(...sectionNumbers) : undefined;
+	const missingNumbers: number[] = [];
+
+	if (highestNumber !== undefined && options.mode === 'paragraphs') {
+		const present = new Set(sectionNumbers);
+
+		for (let n = 1; n <= highestNumber; n++) {
+			if (!present.has(n)) {
+				missingNumbers.push(n);
+			}
+		}
+	}
+
+	const story: Story = {
+		...storyDefaults(),
+		id: storyId,
+		ifid: uuid().toUpperCase(),
+		lastUpdate: new Date(),
+		name: options.storyName?.trim() || book.title,
+		passages,
+		startPassage: passages[0]?.id ?? '',
+		storyFormat: options.storyFormat,
+		storyFormatVersion: options.storyFormatVersion
+	};
+
+	return {
+		story,
+		report: {
+			mode: options.mode,
+			title: book.title,
+			author: book.author,
+			passageCount: textPassages.length,
+			linkCount,
+			imageCount,
+			highestNumber,
+			missingNumbers,
+			deadEnds: textPassages
+				.filter(p => linkTargetsIn(p.text).length === 0)
+				.map(p => p.name),
+			unreachable: textPassages
+				.slice(1)
+				.filter(p => !linked.has(p.name))
+				.map(p => p.name),
+			removedLines: boilerplate.removed
+		}
+	};
+}

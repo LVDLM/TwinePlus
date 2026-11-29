@@ -1,0 +1,212 @@
+import JSZip from 'jszip';
+import {readEpub} from '../epub-book';
+import {escapeText, jumpPhrasePattern, stitchBrokenLines} from '../epub-markup';
+import {epubToStory, longestIncreasingRun, pageNameFromFileName} from '../epub-to-story';
+
+// "abc" as a tiny fake PNG.
+const pngBase64 = 'YWJj';
+
+function xhtml(body: string, title = 'x') {
+	return `<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>${title}</title></head><body>${body}</body></html>`;
+}
+
+async function makeEpub(documents: Record<string, string>, images: string[] = []) {
+	const zip = new JSZip();
+	const names = Object.keys(documents);
+
+	zip.file('mimetype', 'application/epub+zip');
+	zip.file(
+		'META-INF/container.xml',
+		`<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`
+	);
+	zip.file(
+		'OEBPS/content.opf',
+		`<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>El castillo</dc:title><dc:creator>Ana Autora</dc:creator><dc:language>es</dc:language></metadata><manifest>${names
+			.map((n, i) => `<item id="d${i}" href="text/${n}" media-type="application/xhtml+xml"/>`)
+			.join('')}${images
+			.map((n, i) => `<item id="i${i}" href="images/${n}" media-type="image/png"/>`)
+			.join('')}</manifest><spine>${names.map((_, i) => `<itemref idref="d${i}"/>`).join('')}</spine></package>`
+	);
+	names.forEach(n => zip.file(`OEBPS/text/${n}`, documents[n]));
+	images.forEach(n => zip.file(`OEBPS/images/${n}`, pngBase64, {base64: true}));
+
+	return readEpub(await zip.generateAsync({type: 'uint8array'}));
+}
+
+const harlowe = {storyFormat: 'Harlowe', storyFormatVersion: '3.3.9'};
+
+describe('readEpub', () => {
+	it('reads metadata and the spine in order', async () => {
+		const book = await makeEpub({'b.xhtml': xhtml('<p>B</p>'), 'a.xhtml': xhtml('<p>A</p>')});
+
+		expect(book.title).toBe('El castillo');
+		expect(book.author).toBe('Ana Autora');
+		expect(book.documents.map(d => d.path)).toEqual([
+			'OEBPS/text/b.xhtml',
+			'OEBPS/text/a.xhtml'
+		]);
+	});
+
+	it('rejects files that are not EPUBs', async () => {
+		await expect(readEpub(new Uint8Array([1, 2, 3]))).rejects.toThrow(/EPUB/);
+	});
+});
+
+describe('epubToStory in pages mode', () => {
+	it('makes a passage per document with links, markup and images', async () => {
+		const book = await makeEpub(
+			{
+				'cap1.xhtml': xhtml(
+					'<h1>Capítulo uno</h1><p>Texto en <i>cursiva</i> y <b>negrita</b>, con $5 y [corchetes] y $oro.</p><p><a href="cap2.xhtml">Ir al capítulo dos</a></p><p><img src="../images/mapa.png" alt="Mapa"/></p>'
+				),
+				'cap2.xhtml': xhtml(
+					'<h1>Capítulo dos</h1><p>Sigue la historia. <a href="cap1.xhtml">Volver al uno</a>.</p>'
+				),
+				'cap3.xhtml': xhtml('<h1>Epílogo</h1><p>Fin.</p>')
+			},
+			['mapa.png']
+		);
+		const {story, report} = await epubToStory(book, {...harlowe, mode: 'pages'});
+		const [one, two, three, image] = story.passages;
+
+		expect(story.name).toBe('El castillo');
+		expect(story.passages.map(p => p.name)).toEqual([
+			'Capítulo uno',
+			'Capítulo dos',
+			'Epílogo',
+			'img/mapa.png'
+		]);
+		expect(story.startPassage).toBe(one.id);
+		expect(one.text).toContain('# Capítulo uno');
+		expect(one.text).toContain("Texto en //cursiva// y ''negrita''");
+		expect(one.text).toContain('$5 y &#91;corchetes&#93; y &#36;oro');
+		expect(one.text).toContain('[[Ir al capítulo dos->Capítulo dos]]');
+		expect(one.text).toContain('<img src="img/mapa.png" alt="Mapa">');
+		expect(image.tags).toEqual(['Twine.image']);
+		expect(image.text).toBe(`data:image/png;base64,${pngBase64}`);
+
+		// Passages without a link forward get one to the next passage (here,
+		// the second only links back); the last doesn't.
+
+		expect(two.text).toMatch(/\[\[Continuar->Epílogo\]\]$/);
+		expect(three.text).not.toContain('[[');
+		expect(report.imageCount).toBe(1);
+		expect(report.deadEnds).toEqual(['Epílogo']);
+	});
+
+	it('splits a document at emphasized section numbers', async () => {
+		const book = await makeEpub({
+			'libro.xhtml': xhtml(
+				'<p>Introducción.</p><p><b>1</b></p><p>Primero. Pasa a la página 2.</p><p><b>2</b></p><p>Segundo.</p>'
+			)
+		});
+		const {story} = await epubToStory(book, {...harlowe, mode: 'pages'});
+
+		expect(story.passages.map(p => p.name)).toEqual(['Libro', '1', '2']);
+		expect(story.passages[1].text).toContain('[[Pasa a la página 2->2]]');
+	});
+});
+
+describe('epubToStory in paragraphs mode', () => {
+	const header = '<p>La Búsqueda del Grial – Libro I</p>';
+
+	it('finds numbered sections and written jumps', async () => {
+		const book = await makeEpub({
+			'reglas.xhtml': xhtml('<h1>Reglas</h1><p>Tira dos dados y suma el resultado.</p>'),
+			'secciones.xhtml': xhtml(
+				`<p class="font2"><b>1</b></p><p>Estás en un cruce. Si vas al norte, pasa al 2. Si vas al sur, ve al <b>3</b>.</p>${header}` +
+					`<p class="font2"><b>2</b></p><p>Llevas <b>50</b> monedas. Vuelve a la sección 1.</p>${header}<p>- 14 -</p>` +
+					`<p class="font2"><b>3</b></p><p>Un puente cruza el río. Pasa al 4.</p>${header}` +
+					`<p class="font2"><b>4</b></p><p>Has llegado. FIN</p>`
+			)
+		});
+		const {story, report} = await epubToStory(book, {...harlowe, mode: 'paragraphs'});
+		const byName = new Map(story.passages.map(p => [p.name, p.text]));
+
+		expect(story.passages.map(p => p.name)).toEqual(['Inicio', '1', '2', '3', '4']);
+		expect(byName.get('Inicio')).toContain('Tira dos dados');
+		expect(byName.get('1')).toBe(
+			'Estás en un cruce. Si vas al norte, [[pasa al 2->2]]. Si vas al sur, ve al [[3]].'
+		);
+		expect(byName.get('2')).toBe("Llevas ''50'' monedas. [[Vuelve a la sección 1->1]].");
+		expect(byName.get('3')).toBe('Un puente cruza el río. [[Pasa al 4->4]].');
+		expect(report.highestNumber).toBe(4);
+		expect(report.missingNumbers).toEqual([]);
+		expect(report.deadEnds).toEqual(['Inicio', '4']);
+		expect(report.removedLines[0]).toEqual({
+			text: 'La Búsqueda del Grial – Libro I',
+			count: 3
+		});
+	});
+
+	it('uses internal links to find plain section numbers', async () => {
+		const book = await makeEpub({
+			'a.xhtml': xhtml(
+				'<p id="s1">1</p><p>Empieza. Elige: <a href="b.xhtml#s2">2</a> o <a href="#s3">3</a>.</p>'
+			),
+			'b.xhtml': xhtml('<p id="s2">2</p><p>Dos.</p><p id="s3">3</p><p>Tres.</p>')
+		});
+		const {story, report} = await epubToStory(book, {...harlowe, mode: 'paragraphs'});
+
+		expect(story.passages.map(p => p.name)).toEqual(['1', '2', '3']);
+		expect(story.passages[0].text).toBe('Empieza. Elige: [[2]] o [[3]].');
+		expect(report.unreachable).toEqual([]);
+	});
+
+	it('ignores footnote references', async () => {
+		const book = await makeEpub({
+			'a.xhtml': xhtml(
+				'<p><b>1</b></p><p>Texto<sup><a epub:type="noteref" href="#n2">2</a></sup>. Pasa al 2.</p><p><b>2</b></p><p>Fin.</p>'
+			)
+		});
+		const {story} = await epubToStory(book, {...harlowe, mode: 'paragraphs'});
+
+		expect(story.passages[0].text).toBe('Texto<sup>2</sup>. [[Pasa al 2->2]].');
+	});
+});
+
+describe('helpers', () => {
+	it('prefers the increasing run with fewest gaps', () => {
+		expect(longestIncreasingRun([1, 2, 3, 50, 4])).toEqual([0, 1, 2, 4]);
+		expect(longestIncreasingRun([7, 1, 2, 3])).toEqual([1, 2, 3]);
+	});
+
+	it('names pages like ePub2Twine', () => {
+		expect(pageNameFromFileName('epl12.xhtml')).toBe('epl12');
+		expect(pageNameFromFileName('12.html')).toBe('Párrafo 12');
+		expect(pageNameFromFileName('cubierta.xhtml')).toBe('Cubierta');
+	});
+
+	it('recognizes written jumps', () => {
+		const phrases = [
+			'pasa al 23',
+			've a la sección 40',
+			'Vuelve a la página 12',
+			'dirígete al párrafo n.º 7',
+			'sección 9',
+			'§ 3',
+			'turn to 88'
+		];
+
+		for (const phrase of phrases) {
+			jumpPhrasePattern.lastIndex = 0;
+			expect(jumpPhrasePattern.exec(phrase)?.[0]).toBe(phrase);
+		}
+	});
+
+	it('escapes markup characters', () =>
+		expect(escapeText("a*b http://x ''c'' _var $oro <i>")).toBe(
+			"a&#42;b http:/&#47;x '&#39;c'&#39; &#95;var &#36;oro &lt;i&gt;"
+		));
+
+	it('joins broken lines but not headings', () => {
+		expect(stitchBrokenLines('una pala-\nbra y una frase\npartida.\nNueva.')).toBe(
+			'una palabra y una frase partida.\nNueva.'
+		);
+		expect(stitchBrokenLines('# Capítulo\n\nera de noche')).toBe(
+			'# Capítulo\n\nera de noche'
+		);
+	});
+});

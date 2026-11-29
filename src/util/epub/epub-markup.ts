@@ -1,0 +1,351 @@
+/*
+Converts EPUB (X)HTML into Twine passage markup: paragraphs become blank
+lines, bold and italics use the story format's markup, links between sections
+become [[links]], images point to img/ and everything else is plain text with
+characters that story formats would misread escaped.
+*/
+
+import {dialectSyntax, MarkupDialect} from '../visual-markup';
+
+export interface MarkupContext {
+	dialect: MarkupDialect;
+	/** Passage an <a> element leads to, if it's a link inside the book. */
+	linkTarget(anchor: Element): string | undefined;
+	/** Passage a bold number leads to, e.g. "<b>23</b>" in a gamebook. */
+	numberTarget(text: string): string | undefined;
+	/** Source for an image, e.g. img/map.png, or undefined to drop it. */
+	imageSource(image: Element): string | undefined;
+	/** Passage a written instruction like "pasa al 23" leads to. */
+	phraseTarget(number: string, phrase: string): string | undefined;
+}
+
+const blockElements = new Set([
+	'address',
+	'article',
+	'aside',
+	'blockquote',
+	'dd',
+	'div',
+	'dl',
+	'dt',
+	'figcaption',
+	'figure',
+	'footer',
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6',
+	'header',
+	'hr',
+	'li',
+	'main',
+	'nav',
+	'ol',
+	'p',
+	'pre',
+	'section',
+	'table',
+	'tr',
+	'ul'
+]);
+
+const skippedElements = new Set([
+	'head',
+	'script',
+	'style',
+	'title',
+	'noscript',
+	'template'
+]);
+
+export function localName(node: Node) {
+	return (node as Element).localName?.toLowerCase() ?? '';
+}
+
+export function isBlock(node: Node) {
+	return node.nodeType === 1 && blockElements.has(localName(node));
+}
+
+/**
+ * Escapes characters that Harlowe, SugarCube or Markdown-based formats would
+ * read as markup, using HTML entities that all of them display as-is.
+ */
+export function escapeText(text: string) {
+	return text
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/[*#~^|=`@[\]]/g, char => `&#${char.charCodeAt(0)};`)
+		.replace(/\$(?=[A-Za-z_])/g, '&#36;')
+		.replace(/(^|[^\w])_(?=[A-Za-z])/g, '$1&#95;')
+		.replace(/\/\//g, '/&#47;')
+		.replace(/''/g, "'&#39;");
+}
+
+function linkLabel(text: string) {
+	return text
+		.replace(/\s+/g, ' ')
+		.replace(/->|<-|\]\]|\[\[|\|/g, ' ')
+		.trim();
+}
+
+export function linkMarkup(label: string, target: string) {
+	const cleanLabel = linkLabel(label) || target;
+
+	return cleanLabel === target ? `[[${target}]]` : `[[${cleanLabel}->${target}]]`;
+}
+
+const movementVerbs =
+	'pasa|pase|pasad|ve|vaya|id|vuelve|vuelva|volved|dir[ií]gete|dir[ií]jase|contin[uú]a|contin[uú]e|sigue|siga|salta|salte|lee|lea|acude|acuda|regresa|regrese|go|turn|proceed|continue|return';
+const sectionWords =
+	'secci[oó]n|p[aá]rrafo|n[uú]mero|apartado|p[aá]gina|entrada|section|paragraph|page|entry';
+
+/**
+ * Finds written jumps such as "pasa al 23", "ve a la sección 40",
+ * "vuelve a la página 12", "sección 7" or "§ 7". Group 1 is the number.
+ */
+export const jumpPhrasePattern = new RegExp(
+	`(?:\\b(?:${movementVerbs})\\s+(?:to\\s+)?(?:al?\\b|a\\s+la\\b|hasta\\s+el\\b)?\\s*(?:(?:${sectionWords})\\s*)?(?:n\\.?\\s?[ºo°]\\s*)?|\\b(?:${sectionWords})\\s+(?:n\\.?\\s?[ºo°]\\s*)?|§\\s*)(\\d{1,4})\\b`,
+	'gi'
+);
+
+function textWithLinks(text: string, context: MarkupContext) {
+	let result = '';
+	let last = 0;
+
+	jumpPhrasePattern.lastIndex = 0;
+
+	for (const match of text.matchAll(jumpPhrasePattern)) {
+		const target = context.phraseTarget(match[1], match[0]);
+
+		if (target === undefined || match.index === undefined) {
+			continue;
+		}
+
+		result += escapeText(text.substring(last, match.index));
+		result += linkMarkup(match[0], target);
+		last = match.index + match[0].length;
+	}
+
+	return result + escapeText(text.substring(last));
+}
+
+function wrap(inner: string, marker: string) {
+	const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(inner)!;
+
+	return match[2] ? `${match[1]}${marker}${match[2]}${marker}${match[3]}` : inner;
+}
+
+function isNoteReference(element: Element) {
+	const type =
+		element.getAttribute('epub:type') ??
+		element.getAttributeNS('http://www.idpf.org/2007/ops', 'type') ??
+		'';
+	const role = element.getAttribute('role') ?? '';
+
+	return (
+		/noteref/.test(type) ||
+		/noteref/.test(role) ||
+		element.parentElement?.localName === 'sup' ||
+		element.closest('sup') !== null
+	);
+}
+
+function convert(node: Node, context: MarkupContext, inPre: boolean): string {
+	if (node.nodeType === 3) {
+		const text = inPre
+			? node.nodeValue ?? ''
+			: (node.nodeValue ?? '').replace(/\s+/g, ' ');
+
+		return textWithLinks(text, context);
+	}
+
+	if (node.nodeType === 11 || node.nodeType === 9) {
+		return children(node, context, inPre);
+	}
+
+	if (node.nodeType !== 1) {
+		return '';
+	}
+
+	const element = node as Element;
+	const name = localName(element);
+	const syntax = dialectSyntax(context.dialect);
+
+	if (skippedElements.has(name)) {
+		return '';
+	}
+
+	switch (name) {
+		case 'br':
+			return '\n';
+
+		case 'hr':
+			return '\n\n---\n\n';
+
+		case 'img':
+		case 'image': {
+			const src = context.imageSource(element);
+
+			if (!src) {
+				return '';
+			}
+
+			const alt = element.getAttribute('alt')?.replace(/"/g, '&quot;');
+
+			return `\n<img src="${src}"${alt ? ` alt="${alt}"` : ''}>\n`;
+		}
+
+		case 'b':
+		case 'strong': {
+			const text = element.textContent?.trim() ?? '';
+			const target = /^\d{1,4}$/.test(text)
+				? context.numberTarget(text)
+				: undefined;
+
+			if (target !== undefined) {
+				return linkMarkup(text, target);
+			}
+
+			return wrap(children(element, context, inPre), syntax.bold);
+		}
+
+		case 'i':
+		case 'em':
+		case 'cite':
+			return wrap(children(element, context, inPre), syntax.italic);
+
+		case 'a': {
+			if (isNoteReference(element)) {
+				return children(element, context, inPre);
+			}
+
+			const target = context.linkTarget(element);
+
+			if (target !== undefined) {
+				return linkMarkup(element.textContent ?? '', target);
+			}
+
+			const href = element.getAttribute('href') ?? '';
+
+			if (/^https?:\/\//i.test(href)) {
+				return `<a href="${href.replace(/"/g, '&quot;')}">${children(
+					element,
+					context,
+					inPre
+				)}</a>`;
+			}
+
+			return children(element, context, inPre);
+		}
+
+		case 'sup':
+		case 'sub':
+			return `<${name}>${children(element, context, inPre)}</${name}>`;
+
+		case 'h1':
+		case 'h2':
+		case 'h3':
+		case 'h4':
+		case 'h5':
+		case 'h6': {
+			const level = Math.min(Number(name[1]), 3);
+			const inner = children(element, context, inPre).replace(/\s+/g, ' ').trim();
+
+			return inner ? `\n\n${syntax.heading.repeat(level)} ${inner}\n\n` : '';
+		}
+
+		case 'li':
+			return `\n* ${children(element, context, inPre).trim()}\n`;
+
+		case 'td':
+		case 'th':
+			return ` ${children(element, context, inPre).trim()} `;
+
+		case 'pre':
+			return `\n\n${children(element, context, true)}\n\n`;
+	}
+
+	const inner = children(element, context, inPre);
+
+	return isBlock(element) ? `\n\n${inner}\n\n` : inner;
+}
+
+function children(node: Node, context: MarkupContext, inPre: boolean) {
+	let result = '';
+
+	node.childNodes.forEach(child => {
+		result += convert(child, context, inPre);
+	});
+
+	return result;
+}
+
+/**
+ * Joins words split by a hyphen at the end of a line and lines broken in
+ * the middle of a sentence, as in many scanned books: a line ending in a
+ * letter, digit, comma or semicolon followed by one starting in lowercase.
+ * Headings, list items, rules and images are never joined.
+ */
+export function stitchBrokenLines(text: string) {
+	const lines: string[] = [];
+	const structural = /^(#|!|\* |---|<img)/;
+
+	for (const line of text.split('\n')) {
+		let previous = lines.length - 1;
+
+		while (previous >= 0 && lines[previous] === '') {
+			previous--;
+		}
+
+		if (
+			previous >= 0 &&
+			/^[a-záéíóúüñ]/.test(line) &&
+			!structural.test(lines[previous])
+		) {
+			const before = lines[previous];
+
+			if (/[a-záéíóúüñ]-$/i.test(before)) {
+				lines.length = previous;
+				lines.push(before.slice(0, -1) + line);
+				continue;
+			}
+
+			if (/[a-záéíóúüñ0-9,;]$/i.test(before)) {
+				lines.length = previous;
+				lines.push(`${before} ${line}`);
+				continue;
+			}
+		}
+
+		lines.push(line);
+	}
+
+	return lines.join('\n');
+}
+
+/**
+ * Tidies converted text: trims lines, collapses blank lines and removes
+ * empty markup.
+ */
+export function tidyMarkup(text: string) {
+	return text
+		.split('\n')
+		.map(line => line.replace(/[ \t\u00a0]+/g, ' ').trim())
+		.join('\n')
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+}
+
+/**
+ * Converts nodes (elements, text or document fragments) into passage markup.
+ */
+export function nodesToMarkup(nodes: Node[], context: MarkupContext) {
+	return tidyMarkup(
+		stitchBrokenLines(
+			tidyMarkup(nodes.map(node => convert(node, context, false)).join(''))
+		)
+	);
+}

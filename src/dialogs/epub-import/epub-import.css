@@ -1,0 +1,64 @@
+.epub-import-dialog .card-content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--grid-size);
+}
+
+.epub-import-dialog p {
+	margin: 0;
+}
+
+.epub-import-file input {
+	display: block;
+	margin-top: calc(var(--grid-size) / 2);
+}
+
+.epub-import-book {
+	font-size: 110%;
+}
+
+.epub-import-modes {
+	display: grid;
+	gap: var(--grid-size);
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.epub-import-mode {
+	border: 1px solid var(--gray-light, #ccc);
+	border-radius: var(--border-radius, 4px);
+	cursor: pointer;
+	display: flex;
+	gap: calc(var(--grid-size) / 2);
+	padding: var(--grid-size);
+}
+
+.epub-import-mode.selected {
+	border-color: var(--blue, #2c7be5);
+	box-shadow: 0 0 0 1px var(--blue, #2c7be5);
+}
+
+.epub-import-mode small {
+	display: block;
+	opacity: 0.8;
+}
+
+.epub-import-report {
+	background: var(--gray-lightest, rgba(127, 127, 127, 0.08));
+	border-radius: var(--border-radius, 4px);
+	padding: var(--grid-size);
+}
+
+.epub-import-report ul {
+	margin: calc(var(--grid-size) / 2) 0 0;
+	padding-left: 1.4em;
+}
+
+.epub-import-report .epub-import-names {
+	font-size: 90%;
+	opacity: 0.85;
+	overflow-wrap: anywhere;
+}
+
+.epub-import-error {
+	color: var(--red, #c0392b);
+}

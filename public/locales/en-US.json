@@ -396,6 +396,41 @@
 			"styleHint": "Choosing a style changes colors, font and sizes; you can adjust them afterwards.",
 			"chooseStyle": "Choose a style to start with; you can change any detail afterwards.",
 			"useStyle": "Use This Style"
+		},
+		"epubImport": {
+			"title": "Import EPUB",
+			"intro": "Turns a book in EPUB format into a Twine story. You can split it into pages or chapters, or into numbered sections if it's a gamebook.",
+			"filePrompt": "Choose an .epub file:",
+			"documents": "{{count}} document",
+			"documents_plural": "{{count}} documents",
+			"modes": {
+				"pages": {
+					"label": "By pages or chapters",
+					"description": "Each document of the book becomes a passage, split where a numbered section starts. For novels and illustrated books."
+				},
+				"paragraphs": {
+					"label": "By numbered sections",
+					"description": "Splits the book into numbered sections, like a gamebook, and turns phrases like \"turn to 23\" into links."
+				}
+			},
+			"continueLinks": "Add \"Continue\" to the next passage when a passage has no links",
+			"storyName": "Story name",
+			"working": "Analyzing the book…",
+			"import": "Import",
+			"andMore": "and {{count}} more",
+			"report": {
+				"title": "Conversion result",
+				"summary": "Passages: {{passages}} · Links: {{links}} · Images: {{images}}",
+				"highest": "Numbered sections up to {{number}}.",
+				"noSections": "No numbered sections were found: the whole book is in one passage. Try the pages mode.",
+				"missing": "{{count}} section number is missing:",
+				"missing_plural": "{{count}} section numbers are missing:",
+				"deadEnds": "{{count}} passage without links (ending, or unrecognized jumps):",
+				"deadEnds_plural": "{{count}} passages without links (endings, or unrecognized jumps):",
+				"unreachable": "{{count}} passage no link leads to:",
+				"unreachable_plural": "{{count}} passages no link leads to:",
+				"removedLine": "Removed a line repeated {{count}} times: \"{{text}}\"."
+			}
 		}
 	},
 	"electron": {
@@ -503,7 +538,8 @@
 				"sort": "Sort By",
 				"sortByDate": "Last Updated",
 				"sortByName": "Name",
-				"storyTags": "Story Tags"
+				"storyTags": "Story Tags",
+				"importEpub": "Import EPUB"
 			}
 		},
 		"welcome": {

@@ -404,6 +404,41 @@
 			"styleHint": "Al elegir un estilo se cambian los colores, la letra y las medidas; después puedes ajustarlos.",
 			"chooseStyle": "Elige un estilo para empezar; después podrás cambiar cualquier detalle.",
 			"useStyle": "Usar este estilo"
+		},
+		"epubImport": {
+			"title": "Importar EPUB",
+			"intro": "Convierte un libro en formato EPUB en una historia de Twine. Puedes dividirlo en páginas o capítulos, o en secciones numeradas si es un librojuego.",
+			"filePrompt": "Elige un archivo .epub:",
+			"documents": "{{count}} documento",
+			"documents_plural": "{{count}} documentos",
+			"modes": {
+				"pages": {
+					"label": "Por páginas o capítulos",
+					"description": "Cada documento del libro es un pasaje, y se divide donde empieza una sección numerada. Para novelas y libros ilustrados."
+				},
+				"paragraphs": {
+					"label": "Por secciones numeradas",
+					"description": "Divide el libro en secciones numeradas, como un librojuego, y convierte en enlaces las frases como «pasa al 23»."
+				}
+			},
+			"continueLinks": "Añadir «Continuar» al pasaje siguiente cuando un pasaje no tenga enlaces",
+			"storyName": "Nombre de la historia",
+			"working": "Analizando el libro…",
+			"import": "Importar",
+			"andMore": "y {{count}} más",
+			"report": {
+				"title": "Resultado de la conversión",
+				"summary": "Pasajes: {{passages}} · Enlaces: {{links}} · Imágenes: {{images}}",
+				"highest": "Secciones numeradas hasta la {{number}}.",
+				"noSections": "No se han encontrado secciones numeradas: todo el libro queda en un pasaje. Prueba el modo por páginas.",
+				"missing": "Falta {{count}} número de sección:",
+				"missing_plural": "Faltan {{count}} números de sección:",
+				"deadEnds": "{{count}} pasaje sin enlaces (final, o saltos no reconocidos):",
+				"deadEnds_plural": "{{count}} pasajes sin enlaces (finales, o saltos no reconocidos):",
+				"unreachable": "{{count}} pasaje al que no lleva ningún enlace:",
+				"unreachable_plural": "{{count}} pasajes a los que no lleva ningún enlace:",
+				"removedLine": "Quitada línea repetida {{count}} veces: «{{text}}»."
+			}
 		}
 	},
 	"electron": {
@@ -512,7 +547,8 @@
 				"sort": "Ordenar por",
 				"sortByDate": "Última modificación",
 				"sortByName": "Nombre",
-				"storyTags": "Etiquetas de historia"
+				"storyTags": "Etiquetas de historia",
+				"importEpub": "Importar EPUB"
 			},
 			"topBar": {
 				"about": "Acerca de Twine",
