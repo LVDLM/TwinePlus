@@ -347,7 +347,8 @@
 				"box": "Caja del texto",
 				"text": "Texto y enlaces",
 				"menu": "Menú",
-				"css": "CSS adicional"
+				"css": "CSS adicional",
+				"style": "Estilo"
 			},
 			"fields": {
 				"pageBackground": "Color de fondo",
@@ -372,7 +373,9 @@
 				"linkHoverColor": "Enlaces al pasar el ratón",
 				"menuPosition": "Posición del menú",
 				"menuBackground": "Fondo del menú",
-				"menuColor": "Texto del menú"
+				"menuColor": "Texto del menú",
+				"style": "Aspecto predefinido",
+				"googleFont": "Cargar la letra desde Google Fonts (necesita conexión a internet)"
 			},
 			"borderStyles": {
 				"none": "Sin borde",
@@ -397,7 +400,8 @@
 				"top": "Arriba",
 				"left": "Lateral izquierdo",
 				"right": "Lateral derecho"
-			}
+			},
+			"styleHint": "Al elegir un estilo se cambian los colores, la letra y las medidas; después puedes ajustarlos."
 		}
 	},
 	"electron": {

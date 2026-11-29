@@ -339,7 +339,8 @@
 				"box": "Text Box",
 				"text": "Text and Links",
 				"menu": "Menu",
-				"css": "Extra CSS"
+				"css": "Extra CSS",
+				"style": "Style"
 			},
 			"fields": {
 				"pageBackground": "Background color",
@@ -364,7 +365,9 @@
 				"linkHoverColor": "Link hover color",
 				"menuPosition": "Menu position",
 				"menuBackground": "Menu background",
-				"menuColor": "Menu text"
+				"menuColor": "Menu text",
+				"style": "Ready-made look",
+				"googleFont": "Load the font from Google Fonts (requires an internet connection)"
 			},
 			"borderStyles": {
 				"none": "None",
@@ -389,7 +392,8 @@
 				"top": "Top",
 				"left": "Left side",
 				"right": "Right side"
-			}
+			},
+			"styleHint": "Choosing a style changes colors, font and sizes; you can adjust them afterwards."
 		}
 	},
 	"electron": {

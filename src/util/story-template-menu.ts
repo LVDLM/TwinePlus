@@ -71,7 +71,9 @@ export const menuItemTypes: MenuItemTypeDefinition[] = [
 		defaultLabel: 'Deshacer',
 		markup: ({label}, dialect) =>
 			dialect === 'harlowe'
-				? `(link-undo: ${str(label)})`
+				? // The second text keeps the button visible on the first passage,
+				  // where there's nothing to undo yet.
+				  `(link-undo: ${str(label)}, ${str(label)})`
 				: `<<link ${str(label)}>><<run Engine.backward()>><</link>>`
 	},
 	{
@@ -80,7 +82,7 @@ export const menuItemTypes: MenuItemTypeDefinition[] = [
 		defaultLabel: 'Reiniciar',
 		markup: ({label}, dialect) =>
 			dialect === 'harlowe'
-				? `(link-reload: ${str(label)})`
+				? `(link-repeat: ${str(label)})[(restart:)]`
 				: `<<link ${str(label)}>><<run UI.restart()>><</link>>`
 	},
 	{

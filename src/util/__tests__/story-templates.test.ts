@@ -111,6 +111,25 @@ describe('templateMenusMarkup', () => {
 		expect(markup).not.toContain('data-plantilla="normal"');
 	});
 
+	it('uses macros that exist in Harlowe 3 for undo and restart', () => {
+		const markup = templateMenusMarkup(
+			[
+				defaultTemplate({
+					menuPosition: 'top',
+					menuItems: [
+						{type: 'undo', label: 'Deshacer'},
+						{type: 'restart', label: 'Reiniciar'}
+					]
+				})
+			],
+			'Harlowe'
+		)!;
+
+		expect(markup).toContain('(link-undo: "Deshacer", "Deshacer")');
+		expect(markup).toContain('(link-repeat: "Reiniciar")[(restart:)]');
+		expect(markup).not.toContain('link-reload');
+	});
+
 	it('creates SugarCube menu markup', () => {
 		const markup = templateMenusMarkup([combate], 'SugarCube')!;
 
@@ -120,4 +139,46 @@ describe('templateMenusMarkup', () => {
 
 	it('returns undefined when no template has a menu', () =>
 		expect(templateMenusMarkup([normal], 'Harlowe')).toBeUndefined());
+});
+
+describe('template styles', () => {
+	const madera = defaultTemplate({
+		style: 'madera',
+		font: 'custom',
+		customFont: 'Trirong',
+		googleFont: true,
+		menuPosition: 'top',
+		menuItems: [{type: 'save', label: 'Guardar'}]
+	});
+
+	it('adds decorative CSS and imports the Google font first', () => {
+		const block = templatesBlock([madera], 'Harlowe');
+		const lines = block.split('\n');
+
+		expect(lines[1]).toBe(
+			'@import url("https://fonts.googleapis.com/css2?family=Trirong:wght@400;700&display=swap");'
+		);
+		expect(block).toContain('tw-story tw-passage::before');
+		expect(block).toContain('tw-story tw-passage h2');
+		expect(block).toContain(
+			'tw-story .menu-plantilla[data-plantilla="normal"] .menu-item:hover'
+		);
+		expect(block).toContain('@media screen and (max-width: 768px)');
+		expect(parseTemplates(block)).toEqual([madera]);
+	});
+
+	it('adds nothing for the plain style', () => {
+		const block = templatesBlock([normal], 'Harlowe');
+
+		expect(block).not.toContain('@import');
+		expect(block).not.toContain('::before');
+	});
+
+	it('fills in new fields for templates saved before styles existed', () => {
+		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		const {style, googleFont, ...old} = normal;
+		const stylesheet = stylesheetWithTemplates('', [old as typeof normal], 'Harlowe');
+
+		expect(parseTemplates(stylesheet)[0].style).toBe('sencillo');
+	});
 });

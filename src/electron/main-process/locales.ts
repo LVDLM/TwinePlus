@@ -1,4 +1,5 @@
 import i18next from 'i18next';
+import {closestAppLocale} from '../../util/locales';
 import ca from '../../../public/locales/ca.json';
 import cs from '../../../public/locales/cs.json';
 import da from '../../../public/locales/da.json';
@@ -72,7 +73,7 @@ export async function initLocales() {
 		const {locale} = await loadPrefs();
 
 		console.log(`Changing i18next language to ${locale}`);
-		i18n.changeLanguage(locale);
+		i18n.changeLanguage(closestAppLocale(locale));
 	} catch (error) {
 		console.warn("Preference couldn't be loaded, using default locale");
 	}

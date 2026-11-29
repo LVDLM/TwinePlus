@@ -14,9 +14,9 @@ describe('initLocales()', () => {
 	});
 
 	it('sets the locale based on user preference', async () => {
-		loadPrefsMock.mockResolvedValue({locale: 'mock-locale'});
+		loadPrefsMock.mockResolvedValue({locale: 'es-ES'});
 		await initLocales();
-		expect(changeLanguageMock.mock.calls).toEqual([['mock-locale']]);
+		expect(changeLanguageMock.mock.calls).toEqual([['es']]);
 	});
 
 	it('does not throw an error if loading user preferences fails', async () => {

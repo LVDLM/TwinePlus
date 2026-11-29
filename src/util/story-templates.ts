@@ -12,6 +12,12 @@ passages tagged `plantilla-<id>`; their rules are more specific, so they win.
 */
 
 import {Passage, Story} from '../store/stories';
+import {
+	googleFontFamily,
+	googleFontUrls,
+	TemplateStyleId,
+	templateStyleCss
+} from './story-template-styles';
 import {dialectForFormat} from './visual-markup';
 
 export type TemplateFont = 'serif' | 'sans' | 'mono' | 'custom';
@@ -39,6 +45,8 @@ export interface StoryTemplate {
 	id: string;
 	name: string;
 	isDefault: boolean;
+	/** Ready-made look adding decorative CSS; see story-template-styles. */
+	style: TemplateStyleId;
 	pageBackground: string;
 	pageBackgroundImage: string;
 	boxBackground: string;
@@ -48,6 +56,8 @@ export interface StoryTemplate {
 	linkHoverColor: string;
 	font: TemplateFont;
 	customFont: string;
+	/** Load the custom font from Google Fonts. */
+	googleFont: boolean;
 	fontSize: number;
 	lineHeight: number;
 	textAlign: 'left' | 'justify' | 'center';
@@ -81,6 +91,7 @@ export function defaultTemplate(
 		id: 'normal',
 		name: 'Normal',
 		isDefault: true,
+		style: 'sencillo',
 		pageBackground: '#1f2430',
 		pageBackgroundImage: '',
 		boxBackground: '#fdfaf3',
@@ -90,6 +101,7 @@ export function defaultTemplate(
 		linkHoverColor: '#c2571a',
 		font: 'serif',
 		customFont: '',
+		googleFont: false,
 		fontSize: 18,
 		lineHeight: 1.6,
 		textAlign: 'left',
@@ -435,6 +447,22 @@ export function templateCss(
 		rules.push(rule(menuRoot, {display: 'none'}));
 	}
 
+	const styleCss = templateStyleCss(template, {
+		page: s.page,
+		passage: s.passage,
+		headings: 'h1, h2, h3',
+		links: s.links,
+		linksHover: s.linksHover,
+		menu: menuRoot,
+		menuItem: '.menu-item',
+		menuItemLinks: 'a, tw-link, .enchantment-link',
+		responsive: true
+	});
+
+	if (styleCss) {
+		rules.push(styleCss);
+	}
+
 	if (template.extraCss.trim()) {
 		rules.push(`/* CSS adicional de «${template.name}» */\n${template.extraCss.trim()}`);
 	}
@@ -461,8 +489,24 @@ export function templatesBlock(templates: StoryTemplate[], storyFormat: string) 
 		(a, b) => Number(b.isDefault) - Number(a.isDefault)
 	);
 
+	// @import must come before any rule, so fonts go right after the marker.
+	// This works as long as the block stays at the top of the stylesheet,
+	// which is where it's created.
+
+	const fontImports = Array.from(
+		new Set(
+			ordered.flatMap(template => {
+				const family = googleFontFamily(template);
+
+				return family ? googleFontUrls(family) : [];
+			})
+		),
+		url => `@import url("${url}");`
+	);
+
 	return [
 		templatesBlockStart,
+		...fontImports,
 		'.menu-plantilla { display: none; }',
 		...ordered.map(
 			template =>

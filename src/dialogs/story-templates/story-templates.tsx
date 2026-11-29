@@ -22,6 +22,11 @@ import {
 import {displayableImageSrc} from '../../util/story-images';
 import {menuItemType, menuItemTypes} from '../../util/story-template-menu';
 import {
+	templateStyle,
+	TemplateStyleId,
+	templateStyles
+} from '../../util/story-template-styles';
+import {
 	defaultTemplate,
 	parseTemplates,
 	StoryTemplate,
@@ -243,6 +248,33 @@ export const StoryTemplatesDialog: React.FC<StoryTemplatesDialogProps> = props =
 		change(templates.map(t => (t.id === selected.id ? {...t, ...props} : t)));
 	}
 
+	function applyStyle(id: TemplateStyleId) {
+		if (!selected) {
+			return;
+		}
+
+		const style = templateStyle(id);
+		let preset = style.preset;
+
+		if (!preset) {
+			// Back to the plain look of a new template.
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			const {extraCss, id: _id, isDefault, menuItems, name, ...plain} =
+				defaultTemplate();
+
+			preset = plain;
+		}
+
+		update({
+			...preset,
+			style: style.id,
+			menuItems:
+				selected.menuItems.length === 0 && style.defaultMenuItems
+					? style.defaultMenuItems
+					: selected.menuItems
+		});
+	}
+
 	function updateItem(index: number, props: Partial<TemplateMenuItem>) {
 		if (!selected) {
 			return;
@@ -421,6 +453,21 @@ export const StoryTemplatesDialog: React.FC<StoryTemplatesDialogProps> = props =
 										tag: `plantilla-${selected.id}`
 								  })}
 						</p>
+						<Section title={t('dialogs.storyTemplates.sections.style')}>
+							<SelectField
+								label={t('dialogs.storyTemplates.fields.style')}
+								onChange={applyStyle}
+								options={templateStyles.map(style => ({
+									value: style.id,
+									label: style.name
+								}))}
+								value={templateStyle(selected.style).id}
+							/>
+							<p className="story-templates-hint">
+								{templateStyle(selected.style).description}{' '}
+								{t('dialogs.storyTemplates.styleHint')}
+							</p>
+						</Section>
 						<div className="story-templates-preview">
 							<TemplatePreview
 								resolveImageSrc={resolveImageSrc}
@@ -537,6 +584,13 @@ export const StoryTemplatesDialog: React.FC<StoryTemplatesDialogProps> = props =
 									onChange={customFont => update({customFont})}
 									placeholder="Garamond"
 									value={selected.customFont}
+								/>
+							)}
+							{selected.font === 'custom' && (
+								<CheckField
+									label={t('dialogs.storyTemplates.fields.googleFont')}
+									onChange={googleFont => update({googleFont})}
+									value={selected.googleFont}
 								/>
 							)}
 							<NumberField

@@ -101,6 +101,7 @@
 }
 
 .template-preview h3 {
+	font-family: inherit;
 	font-size: 1.4em;
 	margin: 0 0 0.4em;
 }
