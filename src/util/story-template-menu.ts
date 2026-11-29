@@ -91,7 +91,10 @@ export const menuItemTypes: MenuItemTypeDefinition[] = [
 		defaultLabel: 'Guardar',
 		markup: ({label}, dialect) =>
 			dialect === 'harlowe'
-				? `(link-repeat: ${str(label)})[(if: (save-game: "Partida"))[(alert: "Partida guardada.")](else:)[(alert: "No se ha podido guardar la partida.")]]`
+				? // (alert:) pauses the passage and, when it resumes, Harlowe loses
+				  // track of the (if:), so an (else:) would run too. Two
+				  // independent checks avoid that.
+				  `(link-repeat: ${str(label)})[(set: _guardada to (save-game: "Partida"))(if: _guardada)[(alert: "Partida guardada.")](unless: _guardada)[(alert: "No se ha podido guardar la partida.")]]`
 				: `<<link ${str(label)}>><<run UI.saves()>><</link>>`
 	},
 	{
@@ -100,7 +103,7 @@ export const menuItemTypes: MenuItemTypeDefinition[] = [
 		defaultLabel: 'Cargar',
 		markup: ({label}, dialect) =>
 			dialect === 'harlowe'
-				? `(link-repeat: ${str(label)})[(if: (saved-games:) contains "Partida")[(load-game: "Partida")](else:)[(alert: "No hay ninguna partida guardada.")]]`
+				? `(link-repeat: ${str(label)})[(set: _hayPartida to (saved-games:) contains "Partida")(if: _hayPartida)[(load-game: "Partida")](unless: _hayPartida)[(alert: "No hay ninguna partida guardada.")]]`
 				: `<<link ${str(label)}>><<run UI.saves()>><</link>>`
 	},
 	{

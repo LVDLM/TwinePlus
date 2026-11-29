@@ -108,6 +108,8 @@ describe('templateMenusMarkup', () => {
 		expect(markup).toContain('Honor: (print: $honor)');
 		expect(markup).toContain('(link-goto: "Inventario", "Inventario")');
 		expect(markup).toContain('(save-game: "Partida")');
+		// An (else:) after an (alert:) runs too in Harlowe, so it's avoided.
+		expect(markup).not.toContain('(else:)');
 		expect(markup).not.toContain('data-plantilla="normal"');
 	});
 

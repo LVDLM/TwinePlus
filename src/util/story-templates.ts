@@ -289,8 +289,9 @@ function selectors(
 		root,
 		page: template.isDefault ? `html, ${root}` : `html:has(${root}), ${root}`,
 		passage: `${root} tw-passage`,
-		links: `${root} tw-link, ${root} .enchantment-link, ${root} tw-passage a`,
-		linksHover: `${root} tw-link:hover, ${root} .enchantment-link:hover, ${root} tw-passage a:hover`,
+		// Harlowe colors visited links with .visited, which would otherwise win.
+		links: `${root} tw-link, ${root} tw-link.visited, ${root} .enchantment-link, ${root} .enchantment-link.visited, ${root} tw-passage a`,
+		linksHover: `${root} tw-link:hover, ${root} tw-link.visited:hover, ${root} .enchantment-link:hover, ${root} .enchantment-link.visited:hover, ${root} tw-passage a:hover`,
 		formatSidebar: `${root} tw-sidebar`
 	};
 }

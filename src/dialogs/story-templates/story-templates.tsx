@@ -237,6 +237,15 @@ export const StoryTemplatesDialog: React.FC<StoryTemplatesDialogProps> = props =
 		return () => window.clearTimeout(timeout);
 	}, [dispatch, templates]);
 
+	// Bring the generated CSS and menu passage up to date when the dialog
+	// opens, in case they were made by an older version of the editor.
+
+	React.useEffect(() => {
+		if (templatesRef.current.length > 0) {
+			dispatch(applyStoryTemplates(storyRef.current, templatesRef.current));
+		}
+	}, [dispatch]);
+
 	// Save anything pending when the dialog closes.
 
 	React.useEffect(
