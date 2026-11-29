@@ -7,7 +7,8 @@ import {
 	templateIdFromName,
 	templatesBlock
 } from '../story-templates';
-import {templateMenusMarkup} from '../story-template-menu';
+import {menuPassageTags, templateMenusMarkup} from '../story-template-menu';
+import {fakeStory} from '../../test-util';
 
 const normal = defaultTemplate();
 const combate = defaultTemplate({
@@ -182,5 +183,14 @@ describe('template styles', () => {
 		const stylesheet = stylesheetWithTemplates('', [old as typeof normal], 'Harlowe');
 
 		expect(parseTemplates(stylesheet)[0].style).toBe('sencillo');
+	});
+});
+
+describe('menuPassageTags', () => {
+	it('uses a footer in Harlowe so menu variables are up to date', () => {
+		const story = fakeStory(0);
+
+		story.storyFormat = 'Harlowe';
+		expect(menuPassageTags(story)).toEqual(['footer']);
 	});
 });

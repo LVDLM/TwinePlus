@@ -53,14 +53,28 @@ export function applyStoryTemplates(
 		}
 
 		if (existing) {
-			if (existing.text !== markup) {
+			const tags = menuPassageTags(current);
+
+			if (
+				existing.text !== markup ||
+				tags.some(tag => !existing.tags.includes(tag)) ||
+				(isGeneratedMenuPassage(existing) &&
+					!tags.includes('header') &&
+					existing.tags.includes('header'))
+			) {
 				dispatch({
 					type: 'updatePassage',
 					passageId: existing.id,
 					props: {
 						text: markup,
 						tags: Array.from(
-							new Set([...existing.tags, ...menuPassageTags(current)])
+							new Set([
+								// Older versions used a Harlowe header.
+								...existing.tags.filter(
+									tag => tag !== 'header' || !isGeneratedMenuPassage(existing)
+								),
+								...menuPassageTags(current)
+							])
 						)
 					},
 					storyId: current.id

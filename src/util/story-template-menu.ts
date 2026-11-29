@@ -1,7 +1,7 @@
 /*
 Menus for story templates. Each menu item has a type (a "module"); new types
 can be added to `menuItemTypes` with the markup they produce for each story
-format. All templates' menus are written into one header passage; the
+format. All templates' menus are written into one header/footer passage; the
 template CSS shows only the menu for the template that's active.
 */
 
@@ -136,7 +136,10 @@ export function menuPassageName(story: Pick<Story, 'storyFormat'>) {
 export function menuPassageTags(story: Pick<Story, 'storyFormat'>) {
 	return dialectForFormat(story.storyFormat) === 'sugarcube'
 		? ['nobr']
-		: ['header'];
+		: // A footer runs after the passage, so variables shown in the menu
+		  // already include changes made by the passage. The menu is fixed on
+		  // screen, so its place in the page doesn't matter.
+		  ['footer'];
 }
 
 /**
