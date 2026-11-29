@@ -331,7 +331,7 @@
 			"emptyName": "Escribe un nombre.",
 			"copyName": "{{name}} (copia)",
 			"makeDefault": "Usar por defecto",
-			"empty": "Esta historia todavía no tiene plantillas. Crea una para definir el fondo, la tipografía, los bordes y el menú de la historia publicada.",
+			"empty": "Esta historia todavía no tiene plantillas. Las plantillas definen el fondo, la tipografía, los bordes y el menú de la historia publicada.",
 			"createFirst": "Crear plantilla por defecto",
 			"defaultHint": "Esta es la plantilla por defecto: se aplica a todos los pasajes que no tengan otra.",
 			"taggedHint": "Se aplica a los pasajes que la elijan en el editor visual (por dentro, llevan la etiqueta {{tag}}).",
@@ -401,7 +401,9 @@
 				"left": "Lateral izquierdo",
 				"right": "Lateral derecho"
 			},
-			"styleHint": "Al elegir un estilo se cambian los colores, la letra y las medidas; después puedes ajustarlos."
+			"styleHint": "Al elegir un estilo se cambian los colores, la letra y las medidas; después puedes ajustarlos.",
+			"chooseStyle": "Elige un estilo para empezar; después podrás cambiar cualquier detalle.",
+			"useStyle": "Usar este estilo"
 		}
 	},
 	"electron": {

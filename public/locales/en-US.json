@@ -323,7 +323,7 @@
 			"emptyName": "Please enter a name.",
 			"copyName": "{{name}} (copy)",
 			"makeDefault": "Use as Default",
-			"empty": "This story doesn't have any templates yet. Create one to set the background, typography, borders and menu of the published story.",
+			"empty": "This story doesn't have any templates yet. Templates set the background, typography, borders and menu of the published story.",
 			"createFirst": "Create Default Template",
 			"defaultHint": "This is the default template: it applies to every passage that doesn't use another one.",
 			"taggedHint": "Applies to passages that choose it in the visual editor (they get the tag {{tag}}).",
@@ -393,7 +393,9 @@
 				"left": "Left side",
 				"right": "Right side"
 			},
-			"styleHint": "Choosing a style changes colors, font and sizes; you can adjust them afterwards."
+			"styleHint": "Choosing a style changes colors, font and sizes; you can adjust them afterwards.",
+			"chooseStyle": "Choose a style to start with; you can change any detail afterwards.",
+			"useStyle": "Use This Style"
 		}
 	},
 	"electron": {

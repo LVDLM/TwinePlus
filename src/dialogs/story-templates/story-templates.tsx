@@ -174,6 +174,19 @@ const Section: React.FC<{title: string; children: React.ReactNode}> = ({
 	</fieldset>
 );
 
+/** A new template with a style's values, used for the empty-state choices. */
+function templateWithStyle(id: TemplateStyleId): StoryTemplate {
+	const style = templateStyle(id);
+
+	return defaultTemplate({
+		...style.preset,
+		id: `estilo-${style.id}`,
+		name: id === 'sencillo' ? 'Normal' : style.name,
+		style: style.id,
+		menuItems: style.defaultMenuItems ?? []
+	});
+}
+
 function uniqueId(name: string, templates: StoryTemplate[]) {
 	const base = templateIdFromName(name);
 	let id = base;
@@ -437,12 +450,33 @@ export const StoryTemplatesDialog: React.FC<StoryTemplatesDialogProps> = props =
 				{!selected ? (
 					<div className="story-templates-empty">
 						<p>{t('dialogs.storyTemplates.empty')}</p>
-						<IconButton
-							icon={<IconPlus />}
-							label={t('dialogs.storyTemplates.createFirst')}
-							onClick={() => addTemplate('Normal')}
-							variant="primary"
-						/>
+						<p>{t('dialogs.storyTemplates.chooseStyle')}</p>
+						<div className="story-templates-style-choices">
+							{templateStyles.map(style => {
+								const template = templateWithStyle(style.id);
+
+								return (
+									<div className="story-templates-style-choice" key={style.id}>
+										<div className="story-templates-preview">
+											<TemplatePreview
+												resolveImageSrc={resolveImageSrc}
+												template={template}
+											/>
+										</div>
+										<strong>{style.name}</strong>
+										<span className="story-templates-hint">
+											{style.description}
+										</span>
+										<IconButton
+											icon={<IconPlus />}
+											label={t('dialogs.storyTemplates.useStyle')}
+											onClick={() => addTemplate(template.name, template)}
+											variant="primary"
+										/>
+									</div>
+								);
+							})}
+						</div>
 					</div>
 				) : (
 					<>

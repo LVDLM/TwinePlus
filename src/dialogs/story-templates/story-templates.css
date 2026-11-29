@@ -28,6 +28,23 @@
 	padding: var(--grid-size) 0;
 }
 
+.story-templates-style-choices {
+	display: grid;
+	gap: calc(var(--grid-size) * 2);
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.story-templates-style-choice {
+	align-items: flex-start;
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--grid-size) / 2);
+}
+
+.story-templates-style-choice .story-templates-preview {
+	align-self: stretch;
+}
+
 .story-templates-preview {
 	border: 1px solid var(--light-gray);
 	border-radius: 7px;

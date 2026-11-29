@@ -65,7 +65,7 @@ export const TemplateFrame: React.FC<TemplateFrameProps> = props => {
 	}, [resolveImageSrc, template]);
 	const hasMenu = template.menuPosition !== 'none';
 	const styleCss = React.useMemo(() => {
-		const scope = `.template-frame[data-template-id="${template.id.replace(
+		const scope = `.template-frame.style-${template.style}[data-template-id="${template.id.replace(
 			/["\\]/g,
 			''
 		)}"]`;
@@ -92,6 +92,7 @@ export const TemplateFrame: React.FC<TemplateFrameProps> = props => {
 			className={classNames(
 				'template-frame',
 				`menu-${template.menuPosition}`,
+				`style-${template.style}`,
 				className
 			)}
 			data-template-id={template.id}
