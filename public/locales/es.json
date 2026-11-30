@@ -429,6 +429,9 @@
 			"report": {
 				"title": "Resultado de la conversión",
 				"summary": "Pasajes: {{passages}} · Enlaces: {{links}} · Imágenes: {{images}}",
+				"size": "Ocupará unos {{size}} (imágenes: {{images}}).",
+				"sizeWithFree": "Ocupará unos {{size}} (imágenes: {{images}}). Espacio libre en el navegador: unos {{free}}.",
+				"tooBig": "No cabe: elige imágenes reducidas o sin imágenes, o archiva y borra otras historias para hacer sitio.",
 				"highest": "Secciones numeradas hasta la {{number}}.",
 				"noSections": "No se han encontrado secciones numeradas: todo el libro queda en un pasaje. Prueba el modo por páginas.",
 				"missing": "Falta {{count}} número de sección:",
@@ -440,6 +443,12 @@
 				"unreachable": "{{count}} pasaje al que no lleva ningún enlace:",
 				"unreachable_plural": "{{count}} pasajes a los que no lleva ningún enlace:",
 				"removedLine": "Quitada línea repetida {{count}} veces: «{{text}}»."
+			},
+			"images": {
+				"label": "Imágenes",
+				"reduced": "Reducidas (recomendado: ocupan mucho menos)",
+				"original": "Originales",
+				"none": "Sin imágenes"
 			}
 		}
 	},

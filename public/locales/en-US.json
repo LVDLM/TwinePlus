@@ -421,6 +421,9 @@
 			"report": {
 				"title": "Conversion result",
 				"summary": "Passages: {{passages}} · Links: {{links}} · Images: {{images}}",
+				"size": "It will take about {{size}} (images: {{images}}).",
+				"sizeWithFree": "It will take about {{size}} (images: {{images}}). Free space in the browser: about {{free}}.",
+				"tooBig": "It doesn’t fit: choose reduced images or no images, or archive and delete other stories to make room.",
 				"highest": "Numbered sections up to {{number}}.",
 				"noSections": "No numbered sections were found: the whole book is in one passage. Try the pages mode.",
 				"missing": "{{count}} section number is missing:",
@@ -432,6 +435,12 @@
 				"unreachable": "{{count}} passage no link leads to:",
 				"unreachable_plural": "{{count}} passages no link leads to:",
 				"removedLine": "Removed a line repeated {{count}} times: \"{{text}}\"."
+			},
+			"images": {
+				"label": "Images",
+				"reduced": "Reduced (recommended: much smaller)",
+				"original": "Original",
+				"none": "No images"
 			}
 		}
 	},

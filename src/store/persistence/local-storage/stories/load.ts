@@ -2,10 +2,54 @@ import {passageDefaults, storyDefaults} from '../../../stories/defaults';
 import {Passage, Story} from '../../../stories/stories.types';
 
 /**
+ * Removes stories and passages that aren't in the lists of IDs. They are left
+ * behind when a save fails halfway, e.g. because local storage is full: the
+ * lists are written last, so the records saved before the error are never
+ * loaded, but they keep taking up space.
+ */
+export function removeOrphanedRecords() {
+	const lists = {
+		'twine-stories-': new Set(
+			(window.localStorage.getItem('twine-stories') ?? '').split(',')
+		),
+		'twine-passages-': new Set(
+			(window.localStorage.getItem('twine-passages') ?? '').split(',')
+		)
+	};
+	const orphans: string[] = [];
+
+	for (let index = 0; index < window.localStorage.length; index++) {
+		const key = window.localStorage.key(index);
+
+		if (!key) {
+			continue;
+		}
+
+		for (const [prefix, ids] of Object.entries(lists)) {
+			if (key.startsWith(prefix) && !ids.has(key.substring(prefix.length))) {
+				orphans.push(key);
+			}
+		}
+	}
+
+	if (orphans.length > 0) {
+		console.warn(
+			`Removing ${orphans.length} records left behind by an unfinished save`
+		);
+		orphans.forEach(key => window.localStorage.removeItem(key));
+	}
+
+	return orphans.length;
+}
+
+/**
  * Parses initial state from local storage.
  */
 export async function load(): Promise<Story[]> {
 	const stories: Record<string, Story> = {};
+
+	removeOrphanedRecords();
+
 	const serializedStories = window.localStorage.getItem('twine-stories');
 
 	if (!serializedStories) {

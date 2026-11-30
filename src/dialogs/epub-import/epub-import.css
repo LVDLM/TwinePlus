@@ -62,3 +62,23 @@
 .epub-import-error {
 	color: var(--red, #c0392b);
 }
+
+.epub-import-images select {
+	display: block;
+	margin-top: calc(var(--grid-size) / 2);
+}
+
+.epub-import-report .epub-import-too-big {
+	color: var(--red, #c0392b);
+	font-weight: bold;
+}
+
+.epub-import-images select {
+	display: block;
+	margin-top: calc(var(--grid-size) / 2);
+}
+
+.epub-import-report .epub-import-too-big {
+	color: var(--red, #c0392b);
+	font-weight: bold;
+}

@@ -59,6 +59,13 @@ export interface EpubImportOptions {
 	 * without links, so a linear book can be read from start to end.
 	 */
 	continueLinks?: boolean;
+	/** Whether to import the book's images. True by default. */
+	includeImages?: boolean;
+	/**
+	 * Transforms each image, given as a data URI, before it is stored, e.g. to
+	 * make it smaller.
+	 */
+	processImage?: (dataUri: string, path: string) => Promise<string>;
 }
 
 export interface EpubImportReport {
@@ -81,6 +88,12 @@ export interface EpubImportReport {
 	endings: string[];
 	/** Passages no other passage links to (other than the first). */
 	unreachable: string[];
+	/**
+	 * Approximate space the story takes in local storage, in characters, and
+	 * how much of it is images.
+	 */
+	storySize: number;
+	imageSize: number;
 	/** Repeated lines removed as running headers or page numbers. */
 	removedLines: {text: string; count: number}[];
 }
@@ -983,6 +996,10 @@ export async function epubToStory(
 			return undefined;
 		},
 		imageSource(image) {
+			if (options.includeImages === false) {
+				return undefined;
+			}
+
 			const src =
 				image.getAttribute('src') ??
 				image.getAttribute('xlink:href') ??
@@ -1083,7 +1100,7 @@ export async function epubToStory(
 	// Images missing from the file are removed from the text, so they don't
 	// show up as broken markup.
 
-	const imageData: {name: string; mimeType: string; data: string}[] = [];
+	const imageData: {name: string; dataUri: string}[] = [];
 	const missingImages = new Set<string>();
 
 	for (const [path, name] of images) {
@@ -1094,18 +1111,22 @@ export async function epubToStory(
 			continue;
 		}
 
+		const mimeType =
+			book.imageTypes.get(path) ??
+			(/\.svg$/i.test(path)
+				? 'image/svg+xml'
+				: /\.png$/i.test(path)
+					? 'image/png'
+					: /\.gif$/i.test(path)
+						? 'image/gif'
+						: 'image/jpeg');
+		const dataUri = `data:${mimeType};base64,${data}`;
+
 		imageData.push({
 			name,
-			data,
-			mimeType:
-				book.imageTypes.get(path) ??
-				(/\.svg$/i.test(path)
-					? 'image/svg+xml'
-					: /\.png$/i.test(path)
-						? 'image/png'
-						: /\.gif$/i.test(path)
-							? 'image/gif'
-							: 'image/jpeg')
+			dataUri: options.processImage
+				? await options.processImage(dataUri, path)
+				: dataUri
 		});
 	}
 
@@ -1131,7 +1152,7 @@ export async function epubToStory(
 	}));
 	const imageCount = imageData.length;
 
-	imageData.forEach(({name, mimeType, data}, index) =>
+	imageData.forEach(({name, dataUri}, index) =>
 		passages.push({
 			...passageDefaults(),
 			...layout(sections.length + columns + index, columns),
@@ -1139,7 +1160,7 @@ export async function epubToStory(
 			story: storyId,
 			name,
 			tags: [imagePassageTag],
-			text: `data:${mimeType};base64,${data}`
+			text: dataUri
 		})
 	);
 
@@ -1192,6 +1213,17 @@ export async function epubToStory(
 	return {
 		story,
 		report: {
+			storySize:
+				JSON.stringify({...story, passages: undefined}).length +
+				passages.reduce(
+					(total, passage) =>
+						total + JSON.stringify(passage).length + passage.id.length + 16,
+					0
+				),
+			imageSize: imageData.reduce(
+				(total, image) => total + image.dataUri.length,
+				0
+			),
 			mode: options.mode,
 			title: book.title,
 			author: book.author,
