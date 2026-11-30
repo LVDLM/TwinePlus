@@ -77,7 +77,7 @@ export interface EpubImportReport {
 	 * jumps weren't recognized, or endings without a closing word.
 	 */
 	deadEnds: string[];
-	/** Passages without links that end with "Fin", "The end" and the like. */
+	/** Passages with a closing "Fin", "The end" and the like. */
 	endings: string[];
 	/** Passages no other passage links to (other than the first). */
 	unreachable: string[];
@@ -631,7 +631,54 @@ function paragraphSections(book: EpubBook): Sections {
 		sections.push({name, nodes, number: marker.number});
 	});
 
+	// Links to a whole document ("retorna al principio" pointing to
+	// epl02.xhtml) lead to the section where that document starts: its first
+	// section if nothing comes before it, or the one it continues.
+
+	let current = sections[0]?.name;
+
+	for (const document of book.documents) {
+		const first = markers.find(marker => marker.document === document);
+
+		if (first && !textBefore(document, first.node)) {
+			current = String(first.number);
+		}
+
+		if (current !== undefined && !targets.has(document.path)) {
+			targets.set(document.path, current);
+		}
+
+		const last = [...markers]
+			.reverse()
+			.find(marker => marker.document === document);
+
+		if (last) {
+			current = String(last.number);
+		}
+	}
+
 	return {sections, targets, numbers, fileTargets: new Map()};
+}
+
+/** Whether there is any text in a document before a node. */
+function textBefore(document: EpubDocument, node: Node) {
+	for (let current: Node | null = node; current; current = current.parentNode) {
+		for (
+			let sibling = current.previousSibling;
+			sibling;
+			sibling = sibling.previousSibling
+		) {
+			if ((sibling.textContent ?? '').trim()) {
+				return true;
+			}
+		}
+
+		if (current === documentBody(document.doc)) {
+			break;
+		}
+	}
+
+	return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -646,6 +693,35 @@ function linkTargetsIn(text: string) {
 /** The closing words of an ending, possibly in bold or italics. */
 const endingPattern =
 	/\b(?:fin|the end|game over)\b[\s.!…'*/_]*(?:<[^>]+>\s*)*$/i;
+
+/** A line with just "FIN", "The end" and the like. */
+const endingLine =
+	/^(?:''|\/\/|\*\*|\*)*\s*(?:fin|the end|game over)\s*[.!…]*\s*(?:''|\/\/|\*\*|\*)*$/im;
+
+function isEnding(text: string) {
+	return endingLine.test(text) || endingPattern.test(text);
+}
+
+const linkWithLabel = /\[\[(?:([^\]]*?)->)?([^\]]+?)\]\]/g;
+
+/**
+ * Targets of the links that move the story on, leaving out note references
+ * like "[[(1)->Notas]]".
+ */
+function storyLinksIn(text: string) {
+	return Array.from(text.matchAll(linkWithLabel))
+		.filter(([, label]) => !/^\(\d{1,3}\)$/.test(label ?? ''))
+		.map(match => match[2]);
+}
+
+/** Whether many passages offer a choice between two or more passages. */
+function looksLikeGamebook(texts: string[]) {
+	const choices = texts.filter(
+		text => new Set(storyLinksIn(text)).size >= 2
+	).length;
+
+	return choices >= Math.max(3, texts.length * 0.1);
+}
 
 const titleLikeLine = /[^.!?:;»"”…)\]]$/;
 
@@ -865,8 +941,7 @@ export async function epubToStory(
 			const base = documentPath(anchor);
 			const path = resolvePath(dirName(base), href) || base;
 			const fragment = href.includes('#') ? href.split('#')[1] : '';
-			let target =
-				(fragment && targets.get(`${path}#${fragment}`)) || targets.get(path);
+			let target = fragment ? targets.get(`${path}#${fragment}`) : undefined;
 			const label = anchor.textContent ?? '';
 
 			if (options.mode === 'pages') {
@@ -883,7 +958,9 @@ export async function epubToStory(
 				target = numbers.has(number) ? number : undefined;
 			}
 
-			return target;
+			// Otherwise, the start of the document it points to.
+
+			return target ?? targets.get(path);
 		},
 		numberTarget(text) {
 			return options.mode === 'paragraphs' && numbers.has(text)
@@ -964,19 +1041,42 @@ export async function epubToStory(
 	}
 
 	if (options.mode === 'pages' && options.continueLinks !== false) {
-		// A passage needs a way forward unless one of its links already leads
-		// to a later passage (e.g. a choice in an illustrated gamebook).
-
 		const order = new Map(
 			sections.map((section, index) => [section.name, index])
 		);
 
-		texts = texts.map((text, index) =>
-			index < texts.length - 1 &&
-			!linkTargetsIn(text).some(target => (order.get(target) ?? -1) > index)
+		// In a gamebook (many passages with a choice) every link is a real
+		// jump, even backwards, so only passages with no way out and no
+		// ending get one. In a novel, a passage needs a way forward unless
+		// one of its links already leads to a later passage.
+
+		const gamebook = looksLikeGamebook(texts);
+
+		texts = texts.map((text, index) => {
+			if (index === texts.length - 1 || endingLine.test(text)) {
+				return text;
+			}
+
+			const targets = storyLinksIn(text);
+			const needsWayOut = gamebook
+				? targets.length === 0
+				: !targets.some(target => (order.get(target) ?? -1) > index);
+
+			return needsWayOut
 				? `${text}\n\n[[Continuar->${sections[index + 1].name}]]`.trim()
-				: text
-		);
+				: text;
+		});
+	}
+
+	if (
+		options.mode === 'paragraphs' &&
+		sections.length > 1 &&
+		sections[0].number === undefined &&
+		storyLinksIn(texts[0]).length === 0
+	) {
+		// The introduction leads to the first section.
+
+		texts[0] = `${texts[0]}\n\n[[Continuar->${sections[1].name}]]`.trim();
 	}
 
 	// Embedded images, in the img/ convention used by the visual editor.
@@ -1074,7 +1174,7 @@ export async function epubToStory(
 	}
 
 	const withoutLinks = textPassages.filter(
-		p => linkTargetsIn(p.text).length === 0
+		p => storyLinksIn(p.text).length === 0
 	);
 
 	const story: Story = {
@@ -1100,12 +1200,8 @@ export async function epubToStory(
 			imageCount,
 			highestNumber,
 			missingNumbers,
-			deadEnds: withoutLinks
-				.filter(p => !endingPattern.test(p.text))
-				.map(p => p.name),
-			endings: withoutLinks
-				.filter(p => endingPattern.test(p.text))
-				.map(p => p.name),
+			deadEnds: withoutLinks.filter(p => !isEnding(p.text)).map(p => p.name),
+			endings: textPassages.filter(p => isEnding(p.text)).map(p => p.name),
 			unreachable: textPassages
 				.slice(1)
 				.filter(p => !linked.has(p.name))

@@ -87,7 +87,9 @@ export function escapeText(text: string) {
 function linkLabel(text: string) {
 	return text
 		.replace(/\s+/g, ' ')
-		.replace(/->|<-|\]\]|\[\[|\|/g, ' ')
+		.replace(/->|<-|\|/g, ' ')
+		.replace(/\[/g, '(')
+		.replace(/\]/g, ')')
 		.trim();
 }
 
@@ -320,6 +322,12 @@ function convert(node: Node, context: MarkupContext, inPre: boolean): string {
 			const inner = children(element, context, inPre)
 				.replace(/\s+/g, ' ')
 				.trim();
+
+			// A heading with only an image, common on covers.
+
+			if (/^(?:<img [^>]*>\s*)+$/.test(inner)) {
+				return `\n\n${inner}\n\n`;
+			}
 
 			return inner ? `\n\n${syntax.heading.repeat(level)} ${inner}\n\n` : '';
 		}

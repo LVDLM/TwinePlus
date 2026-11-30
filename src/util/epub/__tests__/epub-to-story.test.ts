@@ -249,6 +249,62 @@ describe('scan cleanup helpers', () => {
 	});
 });
 
+describe('epubToStory with a gamebook made of pages', () => {
+	// As in ePubLibre's "Aventura sin fin" books: a file per page, its number
+	// in a hidden heading and the choices as links to other files.
+
+	const page = (number: number, body: string) =>
+		xhtml(`<h1 class="oculto">${number}</h1>${body}`);
+	const choice = (number: number) =>
+		`<li><a href="../text/epl${number}.xhtml">Pasa a la página ${number}</a>.</li>`;
+
+	it('links choices, keeps endings closed and skips note references', async () => {
+		const book = await makeEpub(
+			{
+				'cubierta.xhtml': xhtml(
+					'<h1><img src="../images/cubierta.png" alt=""/></h1>'
+				),
+				'epl2.xhtml': page(
+					2,
+					`<p>Empieza<a href="notas.xhtml#n1"><sup>[1]</sup></a>.</p><ol>${choice(3)}${choice(4)}</ol>`
+				),
+				'epl3.xhtml': page(
+					3,
+					`<p>Un pasillo.</p><ol>${choice(2)}${choice(5)}</ol>`
+				),
+				'epl4.xhtml': page(
+					4,
+					'<p>Caes al pozo.</p><p class="salcenneg">FIN</p><p><a href="epl2.xhtml">Vuelve al principio.</a></p>'
+				),
+				'epl5.xhtml': page(5, `<p>Hay luz.</p><ol>${choice(3)}</ol>`),
+				'epl6.xhtml': page(
+					6,
+					`<p>El tesoro.</p><ol>${choice(2)}${choice(3)}</ol>`
+				),
+				'notas.xhtml': xhtml('<h1>Notas</h1><p id="n1">[1] Una nota.</p>')
+			},
+			['cubierta.png']
+		);
+		const {story, report} = await epubToStory(book, {
+			...harlowe,
+			mode: 'pages'
+		});
+		const byName = new Map(story.passages.map(p => [p.name, p.text]));
+
+		expect(byName.get('Cubierta')).toBe(
+			'<img src="img/cubierta.png">\n\n[[Continuar->2]]'
+		);
+		expect(byName.get('2')).toBe(
+			'Empieza[[(1)->Notas]].\n\n* [[Pasa a la página 3->3]].\n\n* [[Pasa a la página 4->4]].'
+		);
+		// The ending and the page that only goes back get no "Continuar".
+		expect(byName.get('4')).not.toContain('Continuar');
+		expect(byName.get('5')).toBe('Hay luz.\n\n* [[Pasa a la página 3->3]].');
+		expect(report.endings).toEqual(['4']);
+		expect(report.deadEnds).toEqual(['Notas']);
+	});
+});
+
 describe('epubToStory in paragraphs mode', () => {
 	const header = '<p>La Búsqueda del Grial – Libro I</p>';
 
@@ -287,7 +343,8 @@ describe('epubToStory in paragraphs mode', () => {
 		expect(byName.get('3')).toBe('Un puente cruza el río. [[Pasa al 4->4]].');
 		expect(report.highestNumber).toBe(4);
 		expect(report.missingNumbers).toEqual([]);
-		expect(report.deadEnds).toEqual(['Inicio']);
+		expect(byName.get('Inicio')).toContain('[[Continuar->1]]');
+		expect(report.deadEnds).toEqual([]);
 		expect(report.endings).toEqual(['4']);
 		expect(report.removedLines[0]).toEqual({
 			text: 'La Búsqueda del Grial – Libro I',
