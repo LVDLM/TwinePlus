@@ -3,7 +3,10 @@ import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {ButtonBar} from '../../components/container/button-bar';
 import {CardContent} from '../../components/container/card';
-import {DialogCard, DialogCardProps} from '../../components/container/dialog-card';
+import {
+	DialogCard,
+	DialogCardProps
+} from '../../components/container/dialog-card';
 import {CheckboxButton} from '../../components/control/checkbox-button';
 import {IconButton} from '../../components/control/icon-button';
 import {TextInput} from '../../components/control/text-input';
@@ -86,7 +89,10 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 
 			// Suggest the paragraphs mode for books that look like gamebooks.
 
-			const asGamebook = await epubToStory(loaded, {...options, mode: 'paragraphs'});
+			const asGamebook = await epubToStory(loaded, {
+				...options,
+				mode: 'paragraphs'
+			});
 
 			setName(
 				unusedName(
@@ -151,7 +157,11 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 				<p>{t('dialogs.epubImport.intro')}</p>
 				<label className="epub-import-file">
 					{t('dialogs.epubImport.filePrompt')}
-					<input accept=".epub,application/epub+zip" onChange={handleFile} type="file" />
+					<input
+						accept=".epub,application/epub+zip"
+						onChange={handleFile}
+						type="file"
+					/>
 				</label>
 				{error && <p className="epub-import-error">{error}</p>}
 				{book && (
@@ -174,8 +184,12 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 										type="radio"
 									/>
 									<span>
-										<strong>{t(`dialogs.epubImport.modes.${value}.label`)}</strong>
-										<small>{t(`dialogs.epubImport.modes.${value}.description`)}</small>
+										<strong>
+											{t(`dialogs.epubImport.modes.${value}.label`)}
+										</strong>
+										<small>
+											{t(`dialogs.epubImport.modes.${value}.description`)}
+										</small>
 									</span>
 								</label>
 							))}
@@ -211,9 +225,10 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 									})}
 								</li>
 							)}
-							{report.mode === 'paragraphs' && report.highestNumber === undefined && (
-								<li>{t('dialogs.epubImport.report.noSections')}</li>
-							)}
+							{report.mode === 'paragraphs' &&
+								report.highestNumber === undefined && (
+									<li>{t('dialogs.epubImport.report.noSections')}</li>
+								)}
 							{report.missingNumbers.length > 0 && (
 								<li>
 									{t('dialogs.epubImport.report.missing', {
@@ -228,6 +243,14 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 										count: report.deadEnds.length
 									})}{' '}
 									<NameList names={report.deadEnds} />
+								</li>
+							)}
+							{report.endings.length > 0 && (
+								<li>
+									{t('dialogs.epubImport.report.endings', {
+										count: report.endings.length
+									})}{' '}
+									<NameList names={report.endings} />
 								</li>
 							)}
 							{report.unreachable.length > 0 && (

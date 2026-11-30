@@ -425,8 +425,10 @@
 				"noSections": "No numbered sections were found: the whole book is in one passage. Try the pages mode.",
 				"missing": "{{count}} section number is missing:",
 				"missing_plural": "{{count}} section numbers are missing:",
-				"deadEnds": "{{count}} passage without links (ending, or unrecognized jumps):",
-				"deadEnds_plural": "{{count}} passages without links (endings, or unrecognized jumps):",
+				"deadEnds": "{{count}} passage without links or “The end” (unrecognized jumps?):",
+				"deadEnds_plural": "{{count}} passages without links or “The end” (unrecognized jumps?):",
+				"endings": "{{count}} ending (“The end”):",
+				"endings_plural": "{{count}} endings (“The end”):",
 				"unreachable": "{{count}} passage no link leads to:",
 				"unreachable_plural": "{{count}} passages no link leads to:",
 				"removedLine": "Removed a line repeated {{count}} times: \"{{text}}\"."

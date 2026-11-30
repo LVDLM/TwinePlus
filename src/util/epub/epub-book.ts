@@ -46,7 +46,9 @@ export function resolvePath(baseDir: string, href: string) {
 		return '';
 	}
 
-	const parts = decoded.startsWith('/') ? [] : baseDir.split('/').filter(Boolean);
+	const parts = decoded.startsWith('/')
+		? []
+		: baseDir.split('/').filter(Boolean);
 
 	for (const segment of decoded.split('/')) {
 		if (segment === '' || segment === '.') {
@@ -90,7 +92,9 @@ function firstText(doc: Document, localName: string) {
 	return doc.getElementsByTagNameNS('*', localName)[0]?.textContent?.trim();
 }
 
-export async function readEpub(data: ArrayBuffer | Uint8Array): Promise<EpubBook> {
+export async function readEpub(
+	data: ArrayBuffer | Uint8Array
+): Promise<EpubBook> {
 	let zip: JSZip;
 
 	try {
@@ -99,13 +103,18 @@ export async function readEpub(data: ArrayBuffer | Uint8Array): Promise<EpubBook
 		throw new Error('El archivo no es un EPUB válido o está dañado.');
 	}
 
-	const containerSource = await zip.file('META-INF/container.xml')?.async('text');
+	const containerSource = await zip
+		.file('META-INF/container.xml')
+		?.async('text');
 
 	if (!containerSource) {
 		throw new Error('No se ha encontrado META-INF/container.xml. ¿Es un EPUB?');
 	}
 
-	const container = new DOMParser().parseFromString(containerSource, 'text/xml');
+	const container = new DOMParser().parseFromString(
+		containerSource,
+		'text/xml'
+	);
 	const opfPath = container
 		.getElementsByTagNameNS('*', 'rootfile')[0]
 		?.getAttribute('full-path');
@@ -143,7 +152,9 @@ export async function readEpub(data: ArrayBuffer | Uint8Array): Promise<EpubBook
 
 	const documents: EpubDocument[] = [];
 
-	for (const itemref of Array.from(opf.getElementsByTagNameNS('*', 'itemref'))) {
+	for (const itemref of Array.from(
+		opf.getElementsByTagNameNS('*', 'itemref')
+	)) {
 		const entry = manifest.get(itemref.getAttribute('idref') ?? '');
 
 		if (!entry) {

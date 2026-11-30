@@ -433,8 +433,10 @@
 				"noSections": "No se han encontrado secciones numeradas: todo el libro queda en un pasaje. Prueba el modo por páginas.",
 				"missing": "Falta {{count}} número de sección:",
 				"missing_plural": "Faltan {{count}} números de sección:",
-				"deadEnds": "{{count}} pasaje sin enlaces (final, o saltos no reconocidos):",
-				"deadEnds_plural": "{{count}} pasajes sin enlaces (finales, o saltos no reconocidos):",
+				"deadEnds": "{{count}} pasaje sin enlaces ni «Fin» (¿saltos no reconocidos?):",
+				"deadEnds_plural": "{{count}} pasajes sin enlaces ni «Fin» (¿saltos no reconocidos?):",
+				"endings": "{{count}} final («Fin»):",
+				"endings_plural": "{{count}} finales («Fin»):",
 				"unreachable": "{{count}} pasaje al que no lleva ningún enlace:",
 				"unreachable_plural": "{{count}} pasajes a los que no lleva ningún enlace:",
 				"removedLine": "Quitada línea repetida {{count}} veces: «{{text}}»."

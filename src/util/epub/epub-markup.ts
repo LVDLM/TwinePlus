@@ -94,22 +94,64 @@ function linkLabel(text: string) {
 export function linkMarkup(label: string, target: string) {
 	const cleanLabel = linkLabel(label) || target;
 
-	return cleanLabel === target ? `[[${target}]]` : `[[${cleanLabel}->${target}]]`;
+	return cleanLabel === target
+		? `[[${target}]]`
+		: `[[${cleanLabel}->${target}]]`;
 }
 
 const movementVerbs =
-	'pasa|pase|pasad|ve|vaya|id|vuelve|vuelva|volved|dir[ií]gete|dir[ií]jase|contin[uú]a|contin[uú]e|sigue|siga|salta|salte|lee|lea|acude|acuda|regresa|regrese|go|turn|proceed|continue|return';
+	'pasa|pase|pasad|pasas|pasar|pasar[aá]s|ve|vaya|id|ir|vuelve|vuelva|volved|vuelves|volver|dir[ií]gete|dir[ií]jase|dirigirte|contin[uú]a|contin[uú]e|contin[uú]as|continuar|sigue|siga|sigues|seguir|salta|salte|saltar|lee|lea|lees|leer|acude|acuda|acudir|regresa|regrese|regresar|go|turn|proceed|continue|return';
 const sectionWords =
 	'secci[oó]n|p[aá]rrafo|n[uú]mero|apartado|p[aá]gina|entrada|section|paragraph|page|entry';
+
+const jumpLead = `(?:\\b(?:${movementVerbs})\\s+(?:to\\s+)?(?:al?\\b|a\\s+la\\b|hasta\\s+el\\b)?\\s*(?:(?:${sectionWords})\\s*)?(?:n\\.?\\s?[ºo°]\\s*)?|\\b(?:${sectionWords})\\s+(?:n\\.?\\s?[ºo°]\\s*)?)`;
 
 /**
  * Finds written jumps such as "pasa al 23", "ve a la sección 40",
  * "vuelve a la página 12", "sección 7" or "§ 7". Group 1 is the number.
  */
 export const jumpPhrasePattern = new RegExp(
-	`(?:\\b(?:${movementVerbs})\\s+(?:to\\s+)?(?:al?\\b|a\\s+la\\b|hasta\\s+el\\b)?\\s*(?:(?:${sectionWords})\\s*)?(?:n\\.?\\s?[ºo°]\\s*)?|\\b(?:${sectionWords})\\s+(?:n\\.?\\s?[ºo°]\\s*)?|§\\s*)(\\d{1,4})\\b`,
+	`(?:${jumpLead}|§\\s*)(\\d{1,4})\\b`,
 	'gi'
 );
+
+function escapeRegExp(text: string) {
+	return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+/**
+ * Links jumps that formatting splits in two, so they can't be found while
+ * converting: "//pasa al apartado// 85" (the phrase in italics, the number
+ * not) or "''pasa'' al 12". Text already inside links is left alone.
+ */
+export function linkSplitJumps(
+	text: string,
+	dialect: MarkupDialect,
+	target: (number: string) => string | undefined
+) {
+	const {bold, italic} = dialectSyntax(dialect);
+	const markers = `(?:${escapeRegExp(bold)}|${escapeRegExp(italic)})`;
+	const lead = jumpLead
+		.replace(/\\s\*/g, `(?:\\s|${markers})*`)
+		.replace(/\\s\+/g, `(?:\\s|${markers})+`);
+	const pattern = new RegExp(`(${lead})(\\d{1,4})\\b`, 'gi');
+	const hasMarker = new RegExp(markers);
+
+	return text
+		.split(/(\[\[[^\]]*\]\])/)
+		.map((part, index) =>
+			index % 2 === 1
+				? part
+				: part.replace(pattern, (match, phrase: string, number: string) => {
+						const passage = target(number);
+
+						return passage !== undefined && hasMarker.test(phrase)
+							? `${phrase}${linkMarkup(number, passage)}`
+							: match;
+					})
+		)
+		.join('');
+}
 
 function textWithLinks(text: string, context: MarkupContext) {
 	let result = '';
@@ -135,7 +177,21 @@ function textWithLinks(text: string, context: MarkupContext) {
 function wrap(inner: string, marker: string) {
 	const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(inner)!;
 
-	return match[2] ? `${match[1]}${marker}${match[2]}${marker}${match[3]}` : inner;
+	return match[2]
+		? `${match[1]}${marker}${match[2]}${marker}${match[3]}`
+		: inner;
+}
+
+const boldNumber = /^(\s*)(\d{1,4})(?:\s*([.,;:)]+))?(\s*)$/;
+
+/**
+ * Wraps text in bold or italic markers, unless it has no letters or digits:
+ * a lone bold comma or hyphen, common in scans, would leave stray markup.
+ */
+function emphasize(element: Element, inner: string, marker: string) {
+	return /[\p{L}\p{N}]/u.test(element.textContent ?? '')
+		? wrap(inner, marker)
+		: inner;
 }
 
 function isNoteReference(element: Element) {
@@ -156,7 +212,7 @@ function isNoteReference(element: Element) {
 function convert(node: Node, context: MarkupContext, inPre: boolean): string {
 	if (node.nodeType === 3) {
 		const text = inPre
-			? node.nodeValue ?? ''
+			? (node.nodeValue ?? '')
 			: (node.nodeValue ?? '').replace(/\s+/g, ' ');
 
 		return textWithLinks(text, context);
@@ -200,22 +256,31 @@ function convert(node: Node, context: MarkupContext, inPre: boolean): string {
 
 		case 'b':
 		case 'strong': {
-			const text = element.textContent?.trim() ?? '';
-			const target = /^\d{1,4}$/.test(text)
-				? context.numberTarget(text)
-				: undefined;
+			// Scans often put the punctuation or spaces after a section number
+			// inside the bold: "<b>197. </b>", "<b>189 </b>", "<b>193).</b>".
 
-			if (target !== undefined) {
-				return linkMarkup(text, target);
+			const numbered = boldNumber.exec(element.textContent ?? '');
+			const target = numbered ? context.numberTarget(numbered[2]) : undefined;
+
+			if (numbered && target !== undefined) {
+				const [, before, number, punctuation, after] = numbered;
+
+				return `${before ? ' ' : ''}${linkMarkup(number, target)}${punctuation ?? ''}${
+					after ? ' ' : ''
+				}`;
 			}
 
-			return wrap(children(element, context, inPre), syntax.bold);
+			return emphasize(element, children(element, context, inPre), syntax.bold);
 		}
 
 		case 'i':
 		case 'em':
 		case 'cite':
-			return wrap(children(element, context, inPre), syntax.italic);
+			return emphasize(
+				element,
+				children(element, context, inPre),
+				syntax.italic
+			);
 
 		case 'a': {
 			if (isNoteReference(element)) {
@@ -252,7 +317,9 @@ function convert(node: Node, context: MarkupContext, inPre: boolean): string {
 		case 'h5':
 		case 'h6': {
 			const level = Math.min(Number(name[1]), 3);
-			const inner = children(element, context, inPre).replace(/\s+/g, ' ').trim();
+			const inner = children(element, context, inPre)
+				.replace(/\s+/g, ' ')
+				.trim();
 
 			return inner ? `\n\n${syntax.heading.repeat(level)} ${inner}\n\n` : '';
 		}
@@ -287,11 +354,14 @@ function children(node: Node, context: MarkupContext, inPre: boolean) {
  * Joins words split by a hyphen at the end of a line and lines broken in
  * the middle of a sentence, as in many scanned books: a line ending in a
  * letter, digit, comma or semicolon followed by one starting in lowercase.
- * Headings, list items, rules and images are never joined.
+ * Lines formatted on their own ("//obtie-//" and "//nes 10 puntos//") are
+ * joined too, and the formatting continues across the joint. Headings, list
+ * items, rules and images are never joined.
  */
 export function stitchBrokenLines(text: string) {
 	const lines: string[] = [];
 	const structural = /^(#|!|\* |---|<img)/;
+	const markers = ["''", '//', '**', '*'];
 
 	for (const line of text.split('\n')) {
 		let previous = lines.length - 1;
@@ -300,23 +370,34 @@ export function stitchBrokenLines(text: string) {
 			previous--;
 		}
 
-		if (
-			previous >= 0 &&
-			/^[a-záéíóúüñ]/.test(line) &&
-			!structural.test(lines[previous])
-		) {
-			const before = lines[previous];
+		if (previous >= 0 && !structural.test(lines[previous])) {
+			let before = lines[previous];
+			let after = line;
 
-			if (/[a-záéíóúüñ]-$/i.test(before)) {
-				lines.length = previous;
-				lines.push(before.slice(0, -1) + line);
-				continue;
+			// The same marker closing one line and opening the next.
+
+			const marker = markers.find(
+				m =>
+					before.endsWith(m) && after.startsWith(m) && before.length > m.length
+			);
+
+			if (marker) {
+				before = before.slice(0, -marker.length);
+				after = after.slice(marker.length);
 			}
 
-			if (/[a-záéíóúüñ0-9,;]$/i.test(before)) {
-				lines.length = previous;
-				lines.push(`${before} ${line}`);
-				continue;
+			if (/^[a-záéíóúüñ]/.test(after)) {
+				if (/[a-záéíóúüñ]-$/i.test(before)) {
+					lines.length = previous;
+					lines.push(before.slice(0, -1) + after);
+					continue;
+				}
+
+				if (/[a-záéíóúüñ0-9,;]$/i.test(before)) {
+					lines.length = previous;
+					lines.push(`${before} ${after}`);
+					continue;
+				}
 			}
 		}
 
@@ -324,6 +405,33 @@ export function stitchBrokenLines(text: string) {
 	}
 
 	return lines.join('\n');
+}
+
+/**
+ * Joins words that a scan split with a hyphen followed by spaces in the
+ * middle of a line, e.g. "dis-  pone" or "gue- rrero". Hyphenated words
+ * without a space, like "hombre-dragón", are left alone.
+ */
+export function joinHyphenatedWords(text: string) {
+	return text.replace(/(\p{L})- +(?=\p{Ll})/gu, '$1');
+}
+
+/**
+ * Removes the space that scans often leave before punctuation, as in
+ * "Pasa al 107 ." Ellipses are left alone.
+ */
+export function tightenPunctuation(text: string) {
+	return text.replace(/(\S) +(?=[,;:)]|\.(?!\.))/g, '$1');
+}
+
+/**
+ * Final cleanup of converted text: lines broken mid-sentence, words split
+ * with hyphens, spaces before punctuation and blank lines.
+ */
+export function finishMarkup(text: string) {
+	return tidyMarkup(
+		tightenPunctuation(joinHyphenatedWords(stitchBrokenLines(tidyMarkup(text))))
+	);
 }
 
 /**
@@ -343,9 +451,7 @@ export function tidyMarkup(text: string) {
  * Converts nodes (elements, text or document fragments) into passage markup.
  */
 export function nodesToMarkup(nodes: Node[], context: MarkupContext) {
-	return tidyMarkup(
-		stitchBrokenLines(
-			tidyMarkup(nodes.map(node => convert(node, context, false)).join(''))
-		)
+	return finishMarkup(
+		nodes.map(node => convert(node, context, false)).join('')
 	);
 }
