@@ -31,6 +31,8 @@
 
 .dialogs .dialog-card, .dialogs .background-dialog-card {
 	flex: 1;
+	/* Let long content scroll inside the card instead of overflowing it. */
+	min-height: 0;
 	pointer-events: auto;
 }
 
