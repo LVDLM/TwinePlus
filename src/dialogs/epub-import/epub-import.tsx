@@ -20,7 +20,7 @@ import {
 	epubToStory
 } from '../../util/epub/epub-to-story';
 import {isElectronRenderer} from '../../util/is-electron';
-import {localStorageFreeSpace, shrinkImage} from '../../util/shrink-image';
+import {freeStorageSpace, shrinkImage} from '../../util/shrink-image';
 import {unusedName} from '../../util/unused-name';
 import './epub-import.css';
 
@@ -185,11 +185,19 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 	// In the browser, stories live in local storage, which is small. Check
 	// that the story fits before importing it, since a failed save loses it.
 
-	const freeSpace = React.useMemo(
-		() => (isElectronRenderer() ? undefined : localStorageFreeSpace()),
-		// Measure again after every conversion.
-		[result]
-	);
+	const [freeSpace, setFreeSpace] = React.useState<number>();
+
+	React.useEffect(() => {
+		let cancelled = false;
+
+		if (!isElectronRenderer()) {
+			freeStorageSpace().then(space => !cancelled && setFreeSpace(space));
+		}
+
+		return () => {
+			cancelled = true;
+		};
+	}, [result]);
 	const tooBig =
 		report !== undefined &&
 		freeSpace !== undefined &&

@@ -5,6 +5,7 @@ import {IconButton} from '../../../../components/control/icon-button';
 import {useStoriesContext} from '../../../../store/stories';
 import {archiveFilename, publishArchive} from '../../../../util/publish';
 import {saveHtml} from '../../../../util/save-file';
+import {markBackupDone} from '../../../../util/backup-status';
 import {getAppInfo} from '../../../../util/app-info';
 
 export const ArchiveButton: React.FC = () => {
@@ -15,9 +16,10 @@ export const ArchiveButton: React.FC = () => {
 		<IconButton
 			icon={<IconPackage />}
 			label={t('routes.storyList.toolbar.archive')}
-			onClick={() =>
-				saveHtml(publishArchive(stories, getAppInfo()), archiveFilename())
-			}
+			onClick={() => {
+				saveHtml(publishArchive(stories, getAppInfo()), archiveFilename());
+				markBackupDone();
+			}}
 		/>
 	);
 };

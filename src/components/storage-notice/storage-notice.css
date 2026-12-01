@@ -1,0 +1,23 @@
+.storage-notice {
+	font-size: 0.9em;
+	margin-bottom: var(--grid-size, 8px);
+}
+
+.storage-notice p {
+	margin: 0.25em 0;
+}
+
+.storage-notice.due .storage-notice-reminder {
+	background: color-mix(in srgb, orange 25%, transparent);
+	border-radius: 4px;
+	padding: 0.5em 0.75em;
+}
+
+.storage-notice button.link {
+	background: none;
+	border: none;
+	color: inherit;
+	cursor: pointer;
+	padding: 0;
+	text-decoration: underline;
+}

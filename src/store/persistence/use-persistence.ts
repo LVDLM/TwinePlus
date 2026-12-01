@@ -18,6 +18,8 @@ export interface PersistenceHooks {
 			action: StoriesAction,
 			formats: StoryFormatsState
 		) => void;
+		/** Receives errors from saves that finish later. */
+		setErrorHandler?: (handler: (error: Error) => void) => void;
 	};
 	storyFormats: {
 		load: () => Promise<StoryFormatsState>;

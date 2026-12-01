@@ -96,6 +96,7 @@
 		"eslint-plugin-jest": "^28.6.0",
 		"eslint-plugin-react": "^7.34.3",
 		"eslint-plugin-testing-library": "^6.2.2",
+		"fake-indexeddb": "^6.0.0",
 		"history": "^5.1.0",
 		"jest": "^30.4.2",
 		"jest-axe": "^11.0.0",

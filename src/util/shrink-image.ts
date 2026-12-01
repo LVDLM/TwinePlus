@@ -1,3 +1,5 @@
+import {storiesBackend} from '../store/persistence/indexed-db/stories';
+
 /*
 Makes images smaller so that stories with many of them fit in the browser's
 local storage, which usually allows only about 5 MB per site. Images are
@@ -97,4 +99,25 @@ export function localStorageFreeSpace(limit = 5 * 1024 * 1024) {
 	}
 
 	return Math.max(0, limit - used);
+}
+
+/**
+ * Approximate free space for stories, in characters. With IndexedDB the
+ * browser reports its quota; text may take up to two bytes per character, so
+ * half the free space is offered to be safe. Returns undefined if unknown.
+ */
+export async function freeStorageSpace() {
+	if (storiesBackend() === 'local-storage') {
+		return localStorageFreeSpace();
+	}
+
+	try {
+		const {quota, usage} = await navigator.storage.estimate();
+
+		return quota === undefined
+			? undefined
+			: Math.max(0, (quota - (usage ?? 0)) / 2);
+	} catch {
+		return undefined;
+	}
 }

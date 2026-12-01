@@ -149,6 +149,17 @@
 		},
 		"tagEditor": {
 			"alreadyExists": "A tag with this name already exists."
+		},
+		"storageNotice": {
+			"protected": "Your stories are saved only in this browser · The browser protects them ✓",
+			"unprotected": "⚠ Your stories are saved only in this browser, which may delete them if it runs low on space",
+			"used": "{{size}} MB used",
+			"more": "More information",
+			"downloadNow": "Download a backup now",
+			"reminder": "It has been {{count}} day since your last backup and you have made changes.",
+			"reminder_plural": "It has been {{count}} days since your last backup and you have made changes.",
+			"reminderNever": "You haven’t downloaded a backup yet and you have made changes.",
+			"help": "Stories live in this browser on this computer. If you clear browser data, use a private window, or open Twine on another computer or browser, you won’t see them. Safari may also delete data from sites you haven’t visited for a week. Download a backup (Library → Archive) and restore it with Library → Import."
 		}
 	},
 	"dialogs": {

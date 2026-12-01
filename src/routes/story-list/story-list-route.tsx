@@ -17,6 +17,7 @@ import {
 	useStoriesContext
 } from '../../store/stories';
 import {UndoableStoriesContextProvider} from '../../store/undoable-stories';
+import {StorageNotice} from '../../components/storage-notice';
 import {StoryListToolbar} from './toolbar/story-list-toolbar';
 import {StoryCards} from './story-cards';
 import {ClickAwayListener} from '../../components/click-away-listener';
@@ -38,7 +39,7 @@ export const InnerStoryListRoute: React.FC = () => {
 			prefs.storyListTagFilter.length > 0
 				? stories.filter(story =>
 						story.tags.some(tag => prefs.storyListTagFilter.includes(tag))
-				  )
+					)
 				: stories;
 
 		switch (prefs.storyListSort) {
@@ -81,6 +82,7 @@ export const InnerStoryListRoute: React.FC = () => {
 					)}
 				>
 					<SafariWarningCard />
+					<StorageNotice stories={stories} />
 					<div className="stories">
 						{stories.length === 0 ? (
 							<p>{t('routes.storyList.noStories')}</p>

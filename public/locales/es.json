@@ -152,6 +152,17 @@
 		},
 		"addStoryFormatButton": {
 			"prompt": "Para añadir un formato de historia, escribe su dirección aquí abajo."
+		},
+		"storageNotice": {
+			"protected": "Tus historias se guardan solo en este navegador · El navegador las protege ✓",
+			"unprotected": "⚠ Tus historias se guardan solo en este navegador, que podría borrarlas si se queda sin espacio",
+			"used": "{{size}} MB usados",
+			"more": "Más información",
+			"downloadNow": "Descargar copia ahora",
+			"reminder": "Hace {{count}} días que no descargas una copia de seguridad y has hecho cambios.",
+			"reminder_plural": "Hace {{count}} días que no descargas una copia de seguridad y has hecho cambios.",
+			"reminderNever": "Aún no has descargado ninguna copia de seguridad y has hecho cambios.",
+			"help": "Las historias viven en este navegador y en este equipo. Si borras los datos del navegador, usas una ventana de incógnito, o abres Twine en otro equipo u otro navegador, no las verás. Safari, además, puede borrar los datos de las webs que no visitas en una semana. Descarga una copia de seguridad (Biblioteca → Archivar) y, para recuperarla, usa Biblioteca → Importar."
 		}
 	},
 	"dialogs": {

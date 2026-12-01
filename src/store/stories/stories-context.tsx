@@ -23,24 +23,28 @@ export const StoriesContextProvider: React.FC = props => {
 	const {stories: storiesPersistence} = usePersistence();
 	const {formats} = useStoryFormatsContext();
 	const {reportError} = useStoreErrorReporter();
-	const persistedReducer: React.Reducer<
-		StoriesState,
-		StoriesAction
-	> = React.useMemo(
-		() => (state, action) => {
-			const newState = reducer(state, action);
+	const persistedReducer: React.Reducer<StoriesState, StoriesAction> =
+		React.useMemo(
+			() => (state, action) => {
+				const newState = reducer(state, action);
 
-			try {
-				storiesPersistence.saveMiddleware(newState, action, formats);
-			} catch (error) {
-				reportError(error as Error, 'store.errors.cantPersistStories');
-			}
+				try {
+					storiesPersistence.saveMiddleware(newState, action, formats);
+				} catch (error) {
+					reportError(error as Error, 'store.errors.cantPersistStories');
+				}
 
-			return newState;
-		},
-		[formats, reportError, storiesPersistence]
-	);
+				return newState;
+			},
+			[formats, reportError, storiesPersistence]
+		);
 	const [stories, dispatch] = useThunkReducer(persistedReducer, []);
+
+	React.useEffect(() => {
+		storiesPersistence.setErrorHandler?.(error =>
+			reportError(error, 'store.errors.cantPersistStories')
+		);
+	}, [reportError, storiesPersistence]);
 
 	return (
 		<StoriesContext.Provider value={{dispatch, stories}}>
