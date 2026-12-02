@@ -96,6 +96,7 @@ export const PassageEditContents: React.FC<
 					role === 'parar'
 						? t('dialogs.passageEdit.visual.sound.roles.parar')
 						: `${t(`dialogs.passageEdit.visual.sound.roles.${role}`)}: ${track}`,
+				soundRemoveLabel: t('dialogs.passageEdit.visual.sound.remove'),
 				soundExists: track => soundNames.split('\n').includes(track),
 				resolveImageSrc: src => displayableImageSrc(storyRef.current, src)
 			});

@@ -23,6 +23,8 @@ export interface VisualDecorationOptions {
 	soundLabel?: (role: string, track: string) => string;
 	/** Whether a track exists in the story's sounds; missing ones are flagged. */
 	soundExists?: (track: string) => boolean;
+	/** Tooltip of the button that removes a sound from the passage. */
+	soundRemoveLabel?: string;
 }
 
 interface VisualState {
@@ -184,9 +186,36 @@ function soundWidget(
 		role !== 'parar' && options.soundExists?.(track) === false;
 
 	el.className = `visual-sound visual-sound-${role}${missing ? ' visual-sound-missing' : ''}`;
-	el.textContent = `${missing ? '⚠' : '🔊'} ${options.soundLabel?.(role, track) ?? `${role} ${track}`}`;
-	el.title = el.textContent;
-	el.addEventListener('mousedown', moveCursorInto(editor, token.from + 1));
+	const label = `${missing ? '⚠' : '🔊'} ${options.soundLabel?.(role, track) ?? `${role} ${track}`}`;
+	const text = document.createElement('span');
+	const remove = document.createElement('span');
+
+	text.textContent = label;
+	el.title = label;
+	remove.className = 'visual-sound-remove';
+	remove.textContent = '×';
+	remove.title = options.soundRemoveLabel ?? '×';
+	remove.setAttribute('role', 'button');
+	remove.addEventListener('mousedown', event => {
+		event.preventDefault();
+		event.stopPropagation();
+
+		const doc = editor.getDoc();
+
+		// Remove the marker, and the line break it leaves alone on its line.
+
+		let from = token.from;
+		const to = token.to;
+		const value = doc.getValue();
+
+		if (value[from - 1] === '\n' && (to >= value.length || value[to] === '\n')) {
+			from -= 1;
+		}
+
+		doc.replaceRange('', doc.posFromIndex(from), doc.posFromIndex(to));
+		editor.focus();
+	});
+	el.append(text, remove);
 	return el;
 }
 
@@ -216,7 +245,9 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 	editor.operation(() => {
 		for (const token of state.tokens) {
 			const revealed =
-				revealableTypes(token.type) && isRevealed(token, selections, editor);
+				token.type !== 'sound' &&
+				revealableTypes(token.type) &&
+				isRevealed(token, selections, editor);
 			const mark = (
 				from: number,
 				to: number,
@@ -288,14 +319,13 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 					break;
 
 				case 'sound':
-					if (revealed) {
-						mark(token.from, token.to, {className: 'visual-link-source'});
-					} else {
-						mark(token.from, token.to, {
-							replacedWith: soundWidget(editor, token, state.options),
-							handleMouseEvents: false
-						});
-					}
+					// Always shown as a chip, which is removed as a whole with its
+					// × button or with Backspace and Delete.
+					mark(token.from, token.to, {
+						replacedWith: soundWidget(editor, token, state.options),
+						atomic: true,
+						handleMouseEvents: false
+					});
 					break;
 
 				case 'macro':

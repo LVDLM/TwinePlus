@@ -212,3 +212,15 @@
 	color: #8a1d1d;
 	text-decoration: line-through;
 }
+
+.visual-sound-remove {
+	border-radius: 50%;
+	cursor: pointer;
+	font-weight: bold;
+	margin-left: 6px;
+	padding: 0 4px;
+}
+
+.visual-sound-remove:hover {
+	background: rgba(0, 0, 0, 0.15);
+}

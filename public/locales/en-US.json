@@ -265,7 +265,8 @@
 					"track": "Track",
 					"fade": "Fade (seconds)",
 					"noTracks": "You have no tracks yet.",
-					"openLibrary": "Open story sounds"
+					"openLibrary": "Open story sounds",
+					"remove": "Remove this sound"
 				}
 			}
 		},

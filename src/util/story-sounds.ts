@@ -245,6 +245,22 @@ export function findSoundMarkers(text: string): SoundMarker[] {
 }
 
 /**
+ * Returns passage text with each sound marker replaced by a short symbol, for
+ * previews where the code would be noise.
+ */
+export function textWithSoundSymbols(text: string, symbol = '🔊') {
+	let result = '';
+	let last = 0;
+
+	for (const marker of findSoundMarkers(text)) {
+		result += text.substring(last, marker.from) + symbol;
+		last = marker.to;
+	}
+
+	return result + text.substring(last);
+}
+
+/**
  * Returns passage text with a track renamed in its markers.
  */
 export function renameSoundInText(text: string, from: string, to: string) {

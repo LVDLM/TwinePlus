@@ -268,7 +268,8 @@
 					"track": "Pista",
 					"fade": "Fundido (segundos)",
 					"noTracks": "Aún no tienes pistas.",
-					"openLibrary": "Abrir sonidos de la historia"
+					"openLibrary": "Abrir sonidos de la historia",
+					"remove": "Quitar este sonido"
 				}
 			}
 		},

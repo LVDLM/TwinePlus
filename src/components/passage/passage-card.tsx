@@ -10,6 +10,7 @@ import {TagStripe} from '../tag/tag-stripe';
 import {passageIsEmpty} from '../../util/passage-is-empty';
 import './passage-card.css';
 import { TagBadges } from '../tag/tag-badges';
+import {textWithSoundSymbols} from '../../util/story-sounds';
 import {isImagePassage} from '../../util/story-images';
 
 export interface PassageCardProps {
@@ -63,7 +64,7 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 		}
 
 		if (passage.text.length > 0) {
-			return passage.text.substring(0, excerptLength);
+			return textWithSoundSymbols(passage.text).substring(0, excerptLength);
 		}
 
 		return (

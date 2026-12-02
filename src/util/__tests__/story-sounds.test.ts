@@ -9,6 +9,7 @@ import {
 	soundsBlockStart,
 	soundSupport,
 	soundUsage,
+	textWithSoundSymbols,
 	uniqueTrackName
 } from '../story-sounds';
 
@@ -123,5 +124,13 @@ describe('renaming sounds in passage text', () => {
 			['evento', 'C$&', undefined]
 		]);
 		expect(renameSoundInText('sin marcas', 'A', 'B')).toBe('sin marcas');
+	});
+});
+
+describe('previews', () => {
+	it('replaces markers with a symbol', () => {
+		expect(
+			textWithSoundSymbols(`${soundMarker('fondo', 'A')}Hola ${soundMarker('parar')}`)
+		).toBe('🔊Hola 🔊');
 	});
 });
