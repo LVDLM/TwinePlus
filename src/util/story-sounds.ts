@@ -369,3 +369,31 @@ export async function downloadSound(url: string) {
 export const soundWarnSize = 2 * 1024 * 1024;
 /** Embedded files above this size are refused. */
 export const soundMaxSize = 25 * 1024 * 1024;
+
+export const soundRoleSymbols: Record<SoundRole, string> = {
+	fondo: '🎵',
+	evento: '🎼',
+	efecto: '🔔',
+	parar: '⏹'
+};
+
+/**
+ * IDs of the passages that hold a sound marker, optionally only of a track
+ * and/or a role.
+ */
+export function passagesWithSound(
+	story: Pick<Story, 'passages'>,
+	filter: {track?: string; role?: SoundRole} = {}
+) {
+	return story.passages
+		.filter(
+			passage =>
+				passage.text.includes('data-sonido') &&
+				findSoundMarkers(passage.text).some(
+					marker =>
+						(filter.track === undefined || marker.track === filter.track) &&
+						(filter.role === undefined || marker.role === filter.role)
+				)
+		)
+		.map(passage => passage.id);
+}

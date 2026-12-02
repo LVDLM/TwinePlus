@@ -78,3 +78,17 @@
 .story-sounds-file {
 	display: none;
 }
+
+.story-sounds-find {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--grid-size);
+	margin: var(--grid-size) 0;
+}
+
+.story-sounds-find select {
+	font: inherit;
+	max-width: 14em;
+	padding: 2px 4px;
+}

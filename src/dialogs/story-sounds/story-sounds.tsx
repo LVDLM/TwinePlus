@@ -1,10 +1,12 @@
 import {
 	IconCloudDownload,
+	IconHighlight,
 	IconLink,
 	IconPlayerPlay,
 	IconPlayerStop,
 	IconTrash,
-	IconUpload
+	IconUpload,
+	IconX
 } from '@tabler/icons';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
@@ -16,6 +18,7 @@ import {
 import {IconButton} from '../../components/control/icon-button';
 import {PromptButton} from '../../components/control/prompt-button';
 import {
+	highlightPassages,
 	storyWithId,
 	updatePassage,
 	updateStory,
@@ -26,6 +29,9 @@ import {
 	downloadSound,
 	isEmbeddedSound,
 	findSoundMarkers,
+	passagesWithSound,
+	SoundRole,
+	soundRoles,
 	renameSoundInText,
 	safeTrackName,
 	scriptWithSounds,
@@ -96,6 +102,8 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 	const [message, setMessage] = React.useState<string>();
 	const [busy, setBusy] = React.useState<string>();
 	const [newUrl, setNewUrl] = React.useState('');
+	const [highlighted, setHighlighted] = React.useState<number>();
+	const [roleFilter, setRoleFilter] = React.useState<SoundRole | ''>('');
 	const dirty = React.useRef(false);
 	const storyRef = React.useRef(story);
 	const tracksRef = React.useRef(tracks);
@@ -202,6 +210,11 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 		}
 
 		return true;
+	}
+
+	function highlight(ids: string[]) {
+		dispatch(highlightPassages(storyRef.current, ids));
+		setHighlighted(ids.length);
 	}
 
 	function stop() {
@@ -362,6 +375,45 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 					/>
 				</ButtonBar>
 				{message && <p className="story-sounds-warning">{message}</p>}
+				<div className="story-sounds-find">
+					<select
+						aria-label={t('dialogs.storySounds.filter')}
+						onChange={e => setRoleFilter(e.target.value as SoundRole | '')}
+						value={roleFilter}
+					>
+						<option value="">{t('dialogs.storySounds.filterAll')}</option>
+						{soundRoles.map(role => (
+							<option key={role} value={role}>
+								{t(`dialogs.passageEdit.visual.sound.roles.${role}`)}
+							</option>
+						))}
+					</select>
+					<IconButton
+						icon={<IconHighlight />}
+						label={t('dialogs.storySounds.highlightAll')}
+						onClick={() =>
+							highlight(
+								passagesWithSound(storyRef.current, {
+									role: roleFilter || undefined
+								})
+							)
+						}
+					/>
+					<IconButton
+						disabled={highlighted === undefined}
+						icon={<IconX />}
+						label={t('dialogs.storySounds.clearHighlight')}
+						onClick={() => {
+							highlight([]);
+							setHighlighted(undefined);
+						}}
+					/>
+				</div>
+				{highlighted !== undefined && (
+					<p className="story-sounds-hint">
+						{t('dialogs.storySounds.highlighted', {count: highlighted})}
+					</p>
+				)}
 				{tracks.length === 0 ? (
 					<p>{t('dialogs.storySounds.empty')}</p>
 				) : (
@@ -401,6 +453,19 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 											icon={<IconPlayerPlay />}
 											label={t('dialogs.storySounds.listen')}
 											onClick={() => listen(track)}
+										/>
+									)}
+									{uses > 0 && (
+										<IconButton
+											icon={<IconHighlight />}
+											label={t('dialogs.storySounds.highlightTrack')}
+											onClick={() =>
+												highlight(
+													passagesWithSound(storyRef.current, {
+														track: track.nombre
+													})
+												)
+											}
 										/>
 									)}
 									{!isEmbeddedSound(track) && (

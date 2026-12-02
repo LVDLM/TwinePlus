@@ -10,7 +10,11 @@ import {TagStripe} from '../tag/tag-stripe';
 import {passageIsEmpty} from '../../util/passage-is-empty';
 import './passage-card.css';
 import { TagBadges } from '../tag/tag-badges';
-import {textWithSoundSymbols} from '../../util/story-sounds';
+import {
+	findSoundMarkers,
+	soundRoleSymbols,
+	textWithSoundSymbols
+} from '../../util/story-sounds';
 import {isImagePassage} from '../../util/story-images';
 
 export interface PassageCardProps {
@@ -52,6 +56,30 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 	);
 	const container = React.useRef<HTMLDivElement>(null);
 	const imagePassage = isImagePassage(passage);
+	const sounds = React.useMemo(() => {
+		if (imagePassage || !passage.text.includes('data-sonido')) {
+			return undefined;
+		}
+
+		const markers = findSoundMarkers(passage.text);
+
+		if (markers.length === 0) {
+			return undefined;
+		}
+
+		const roles = Array.from(new Set(markers.map(marker => marker.role)));
+
+		return {
+			symbols: roles.map(role => soundRoleSymbols[role]).join(''),
+			title: markers
+				.map(marker =>
+					marker.role === 'parar'
+						? t('dialogs.passageEdit.visual.sound.roles.parar')
+						: `${t(`dialogs.passageEdit.visual.sound.roles.${marker.role}`)}: ${marker.track}`
+				)
+				.join('\n')
+		};
+	}, [imagePassage, passage.text, t]);
 	const excerpt = React.useMemo(() => {
 		// Embedded images show a thumbnail instead of their encoded data.
 
@@ -64,7 +92,7 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 		}
 
 		if (passage.text.length > 0) {
-			return textWithSoundSymbols(passage.text).substring(0, excerptLength);
+			return textWithSoundSymbols(passage.text, '').substring(0, excerptLength);
 		}
 
 		return (
@@ -135,6 +163,11 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 					{tagDisplay === 'color' && <TagStripe tagColors={tagColors} tags={passage.tags} />}
 					<h2>{passage.name}</h2>
 					<CardContent>{excerpt}</CardContent>
+					{sounds && (
+						<span className="passage-card-sounds" title={sounds.title}>
+							{sounds.symbols}
+						</span>
+					)}
 					{tagDisplay === 'name' && <TagBadges tagColors={tagColors} tags={passage.tags} />}
 				</SelectableCard>
 			</div>

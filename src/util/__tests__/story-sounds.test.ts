@@ -1,6 +1,7 @@
 import {
 	findSoundMarkers,
 	parseSounds,
+	passagesWithSound,
 	renameSoundInText,
 	safeTrackName,
 	scriptWithSounds,
@@ -132,5 +133,22 @@ describe('previews', () => {
 		expect(
 			textWithSoundSymbols(`${soundMarker('fondo', 'A')}Hola ${soundMarker('parar')}`)
 		).toBe('🔊Hola 🔊');
+	});
+});
+
+describe('finding passages with sound', () => {
+	const story = {
+		passages: [
+			{id: '1', text: soundMarker('fondo', 'A')},
+			{id: '2', text: soundMarker('efecto', 'A') + soundMarker('efecto', 'B')},
+			{id: '3', text: 'nada'}
+		]
+	} as any;
+
+	it('filters by track and role', () => {
+		expect(passagesWithSound(story)).toEqual(['1', '2']);
+		expect(passagesWithSound(story, {track: 'B'})).toEqual(['2']);
+		expect(passagesWithSound(story, {role: 'fondo'})).toEqual(['1']);
+		expect(passagesWithSound(story, {role: 'evento'})).toEqual([]);
 	});
 });
