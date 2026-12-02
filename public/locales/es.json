@@ -248,7 +248,28 @@
 				"template": "Plantilla",
 				"templateNamed": "Plantilla: {{name}}",
 				"manageTemplates": "Gestionar plantillas…",
-				"undoChangeTemplate": "Cambiar plantilla"
+				"undoChangeTemplate": "Cambiar plantilla",
+				"sound": {
+					"label": "Sonido",
+					"insertSound": "Insertar sonido",
+					"role": "¿Cuándo suena?",
+					"roles": {
+						"fondo": "Música de fondo",
+						"evento": "Música de evento",
+						"efecto": "Efecto de sonido",
+						"parar": "Parar la música"
+					},
+					"hints": {
+						"fondo": "Suena desde este pasaje en adelante, hasta que otro la cambie o la pare.",
+						"evento": "Suena solo en este pasaje; la música de fondo se pausa y vuelve al salir.",
+						"efecto": "Suena una vez al llegar a este pasaje; la música baja mientras tanto.",
+						"parar": "La música de fondo se detiene al llegar aquí."
+					},
+					"track": "Pista",
+					"fade": "Fundido (segundos)",
+					"noTracks": "Aún no tienes pistas.",
+					"openLibrary": "Abrir sonidos de la historia"
+				}
 			}
 		},
 		"passageTags": {
@@ -461,6 +482,45 @@
 				"original": "Originales",
 				"none": "Sin imágenes"
 			}
+		},
+		"storySounds": {
+			"title": "Sonidos de la historia",
+			"intro": "Añade las pistas de audio de tu historia. Después, en cada pasaje, usa el botón «Sonido» para decidir cuándo suenan.",
+			"support": {
+				"compatible": "Formato {{format}}: el sonido funciona.",
+				"untested": "Formato {{format}}: el sonido no se ha probado con este formato y puede no funcionar.",
+				"incompatible": "Formato {{format}}: no admite el sonido. Cambia a Harlowe 3, SugarCube 2, Chapbook 2 o Snowman 2."
+			},
+			"empty": "Todavía no hay pistas.",
+			"addLink": "Enlazar pista",
+			"linkPrompt": "Dirección del archivo de audio (mp3, ogg, wav…)",
+			"linkName": "Nombre de la pista",
+			"addFile": "Adjuntar archivo",
+			"name": "Nombre",
+			"volume": "Volumen",
+			"listen": "Escuchar",
+			"stop": "Parar",
+			"remove": "Quitar",
+			"embed": "Descargar y adjuntar",
+			"embedding": "Descargando…",
+			"embedFailed": "No se pudo descargar: ese sitio no permite copiar sus archivos desde otra página. Descárgalo en tu ordenador y usa «Adjuntar archivo».",
+			"linked": "Enlace",
+			"attached": "Adjunto · {{size}}",
+			"usedIn": "Usada en {{count}} pasaje",
+			"usedIn_plural": "Usada en {{count}} pasajes",
+			"unused": "Sin usar",
+			"tooBig": "Este archivo pesa {{size}}; el máximo es {{max}}.",
+			"warnSize": "Este archivo pesa {{size}}: la historia ocupará más espacio y tardará más en cargar. Un enlace pesa mucho menos.",
+			"total": "Audio adjunto en total: {{size}}",
+			"notAudio": "Eso no es un archivo de audio.",
+			"badUrl": "Escribe una dirección que empiece por http:// o https://",
+			"listenFailed": "No se pudo reproducir. Comprueba la dirección o el formato.",
+			"linkNote": "Si un enlace no suena en la historia publicada, puede que el sitio no permita usarlo desde otras páginas; prueba a adjuntar el archivo.",
+			"texts": {
+				"activar": "Activar sonido",
+				"silenciar": "Silenciar",
+				"activarSilencio": "Sonido desactivado"
+			}
 		}
 	},
 	"electron": {
@@ -522,7 +582,8 @@
 				"startStoryHere": "Empezar la historia aquí",
 				"stylesheet": "Hoja de estilos",
 				"testFromHere": "Probar desde aquí",
-				"templates": "Plantillas"
+				"templates": "Plantillas",
+				"sounds": "Sonidos"
 			},
 			"topBar": {
 				"editJavaScript": "Editar JavaScript de la historia",

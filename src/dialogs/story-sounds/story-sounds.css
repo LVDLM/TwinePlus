@@ -1,0 +1,70 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.story-sounds-content {
+	overflow-y: auto;
+	padding: 0 var(--grid-size) var(--grid-size);
+}
+
+.story-sounds-support {
+	border-radius: var(--corner-round);
+	padding: calc(var(--grid-size) / 2) var(--grid-size);
+}
+
+.story-sounds-support.compatible {
+	background: var(--faint-gray);
+}
+
+.story-sounds-support.untested,
+.story-sounds-support.incompatible {
+	background: var(--faint-yellow, var(--faint-gray));
+}
+
+.story-sounds-list {
+	list-style: none;
+	margin: var(--grid-size) 0;
+	padding: 0;
+}
+
+.story-sounds-track {
+	align-items: center;
+	border-bottom: 1px solid var(--faint-gray);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--grid-size);
+	padding: var(--grid-size) 0;
+}
+
+.story-sounds-name {
+	flex: 1 1 10em;
+	font-weight: bold;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.story-sounds-info {
+	color: var(--dark-gray);
+	flex: 1 1 100%;
+	font-size: 85%;
+}
+
+.story-sounds-volume {
+	align-items: center;
+	display: flex;
+	gap: 4px;
+}
+
+.story-sounds-warning {
+	color: var(--dark-red);
+	flex: 1 1 100%;
+	font-size: 85%;
+}
+
+.story-sounds-hint {
+	color: var(--dark-gray);
+	font-size: 85%;
+}
+
+.story-sounds-file {
+	display: none;
+}

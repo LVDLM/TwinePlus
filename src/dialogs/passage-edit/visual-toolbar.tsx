@@ -32,6 +32,9 @@ import {
 	toggleWrap
 } from '../../codemirror/visual-commands';
 import {InsertImageButton} from './insert-image-button';
+import {InsertSoundButton} from './insert-sound-button';
+import {soundMarker, SoundRole} from '../../util/story-sounds';
+import {StorySoundsDialog} from '../story-sounds';
 import {updatePassage} from '../../store/stories';
 import {
 	StoryTemplate,
@@ -143,6 +146,20 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 		insertImage(name, alt);
 	}
 
+	function insertSound(role: SoundRole, track: string, fade: number) {
+		run(editor =>
+			editor.getDoc().replaceSelection(soundMarker(role, track, fade), 'end')
+		);
+	}
+
+	function openSounds() {
+		dialogsDispatch({
+			type: 'addDialog',
+			component: StorySoundsDialog,
+			props: {storyId: story.id}
+		});
+	}
+
 	function handleInsertLink(target: string) {
 		run(editor => {
 			const doc = editor.getDoc();
@@ -237,6 +254,12 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 					disabled={disabled}
 					onInsertFile={handleInsertFile}
 					onInsertUrl={(url, alt) => insertImage(url, alt)}
+					story={story}
+				/>
+				<InsertSoundButton
+					disabled={disabled}
+					onInsert={insertSound}
+					onOpenLibrary={openSounds}
 					story={story}
 				/>
 			</ButtonBar>

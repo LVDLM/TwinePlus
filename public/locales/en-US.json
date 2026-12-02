@@ -245,7 +245,28 @@
 				"template": "Template",
 				"templateNamed": "Template: {{name}}",
 				"manageTemplates": "Manage Templates…",
-				"undoChangeTemplate": "Change Template"
+				"undoChangeTemplate": "Change Template",
+				"sound": {
+					"label": "Sound",
+					"insertSound": "Insert sound",
+					"role": "When does it play?",
+					"roles": {
+						"fondo": "Background music",
+						"evento": "Event music",
+						"efecto": "Sound effect",
+						"parar": "Stop music"
+					},
+					"hints": {
+						"fondo": "Plays from this passage on, until another passage changes or stops it.",
+						"evento": "Plays only in this passage; background music pauses and resumes afterwards.",
+						"efecto": "Plays once on reaching this passage; the music gets quieter meanwhile.",
+						"parar": "Background music stops on reaching this passage."
+					},
+					"track": "Track",
+					"fade": "Fade (seconds)",
+					"noTracks": "You have no tracks yet.",
+					"openLibrary": "Open story sounds"
+				}
 			}
 		},
 		"passageTags": {
@@ -453,6 +474,45 @@
 				"original": "Original",
 				"none": "No images"
 			}
+		},
+		"storySounds": {
+			"title": "Story sounds",
+			"intro": "Add your story's audio tracks. Then, in each passage, use the “Sound” button to decide when they play.",
+			"support": {
+				"compatible": "{{format}} format: sound works.",
+				"untested": "{{format}} format: sound hasn't been tested with it and may not work.",
+				"incompatible": "{{format}} format: it doesn't support sound. Switch to Harlowe 3, SugarCube 2, Chapbook 2 or Snowman 2."
+			},
+			"empty": "There are no tracks yet.",
+			"addLink": "Link a track",
+			"linkPrompt": "Address of the audio file (mp3, ogg, wav…)",
+			"linkName": "Track name",
+			"addFile": "Attach file",
+			"name": "Name",
+			"volume": "Volume",
+			"listen": "Listen",
+			"stop": "Stop",
+			"remove": "Remove",
+			"embed": "Download and attach",
+			"embedding": "Downloading…",
+			"embedFailed": "It couldn't be downloaded: that site doesn't let other pages copy its files. Download it to your computer and use “Attach file”.",
+			"linked": "Link",
+			"attached": "Attached · {{size}}",
+			"usedIn": "Used in {{count}} passage",
+			"usedIn_plural": "Used in {{count}} passages",
+			"unused": "Unused",
+			"tooBig": "This file is {{size}}; the maximum is {{max}}.",
+			"warnSize": "This file is {{size}}: the story will take more space and load more slowly. A link weighs much less.",
+			"total": "Total attached audio: {{size}}",
+			"notAudio": "That isn't an audio file.",
+			"badUrl": "Enter an address starting with http:// or https://",
+			"listenFailed": "It couldn't be played. Check the address or the format.",
+			"linkNote": "If a link doesn't play in the published story, the site may not allow other pages to use it; try attaching the file.",
+			"texts": {
+				"activar": "Enable sound",
+				"silenciar": "Mute",
+				"activarSilencio": "Sound off"
+			}
 		}
 	},
 	"electron": {
@@ -514,7 +574,8 @@
 				"startStoryHere": "Start Story Here",
 				"stylesheet": "Stylesheet",
 				"testFromHere": "Test From Here",
-				"templates": "Templates"
+				"templates": "Templates",
+				"sounds": "Sounds"
 			},
 			"topBar": {
 				"editJavaScript": "Edit Story JavaScript",

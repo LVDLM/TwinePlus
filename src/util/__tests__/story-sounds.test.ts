@@ -1,0 +1,112 @@
+import {
+	findSoundMarkers,
+	parseSounds,
+	safeTrackName,
+	scriptWithSounds,
+	soundMarker,
+	soundsBlockEnd,
+	soundsBlockStart,
+	soundSupport,
+	soundUsage,
+	uniqueTrackName
+} from '../story-sounds';
+
+const tracks = [
+	{nombre: 'Bosque', url: 'https://example.com/bosque.mp3', volumen: 0.5},
+	{
+		nombre: 'Rugido',
+		url: `data:audio/mpeg;base64,${'QUJD'.repeat(200)}`,
+		volumen: 1
+	}
+];
+
+describe('story sounds', () => {
+	it('stores tracks in the script and reads them back', () => {
+		const script = scriptWithSounds('var x = 1;', tracks);
+
+		expect(script).toContain(soundsBlockStart);
+		expect(script).toContain('var x = 1;');
+		expect(parseSounds(script)).toEqual(tracks);
+	});
+
+	it('splits embedded files over short lines', () => {
+		const script = scriptWithSounds('', tracks);
+
+		expect(Math.max(...script.split('\n').map(line => line.length))).toBeLessThan(
+			400
+		);
+	});
+
+	it('produces valid JavaScript', () => {
+		const script = scriptWithSounds('', tracks);
+
+		expect(() => new Function(script)).not.toThrow();
+	});
+
+	it('survives names and links with odd characters', () => {
+		const odd = [
+			{nombre: 'A "b" </script>', url: 'https://x.com/a?b=1&c=</script>', volumen: 0.3}
+		];
+		const script = scriptWithSounds('', odd);
+
+		expect(script).not.toContain('</script>');
+		expect(parseSounds(script)).toEqual(odd);
+	});
+
+	it('replaces its block and removes it when empty', () => {
+		const first = scriptWithSounds('var x = 1;', tracks);
+		const second = scriptWithSounds(first, [tracks[0]]);
+
+		expect(parseSounds(second)).toEqual([tracks[0]]);
+		expect(second.split(soundsBlockStart)).toHaveLength(2);
+		expect(scriptWithSounds(second, [])).toBe('var x = 1;');
+		expect(scriptWithSounds('var y;', [])).toBe('var y;');
+	});
+
+	it('writes and finds markers', () => {
+		const text =
+			`Hola ${soundMarker('fondo', 'Bosque', 2)} y ${soundMarker('efecto', 'Rugido', 3)}` +
+			` ${soundMarker('parar')}`;
+
+		expect(findSoundMarkers(text).map(m => [m.role, m.track, m.fade])).toEqual([
+			['fondo', 'Bosque', 2],
+			['efecto', 'Rugido', undefined],
+			['parar', '', undefined]
+		]);
+		expect(soundMarker('parar', 'x')).toBe('<span data-sonido="parar"></span>');
+	});
+
+	it('counts the passages that use each track', () => {
+		const usage = soundUsage({
+			passages: [
+				{text: soundMarker('fondo', 'A') + soundMarker('efecto', 'A')},
+				{text: soundMarker('evento', 'A') + soundMarker('efecto', 'B')},
+				{text: 'nada'}
+			]
+		} as any);
+
+		expect(usage.get('A')).toBe(2);
+		expect(usage.get('B')).toBe(1);
+	});
+
+	it('makes safe, unique names', () => {
+		expect(safeTrackName(' a "b" <c> ')).toBe('a b c');
+		expect(uniqueTrackName('Bosque', ['bosque', 'Bosque 2'])).toBe('Bosque 3');
+	});
+
+	it('knows which formats are supported', () => {
+		expect(soundSupport('Harlowe', '3.3.9')).toBe('compatible');
+		expect(soundSupport('Harlowe', '2.1.0')).toBe('untested');
+		expect(soundSupport('SugarCube', '2.37.3')).toBe('compatible');
+		expect(soundSupport('Chapbook', '2.3.1')).toBe('compatible');
+		expect(soundSupport('Snowman', '2.1.4')).toBe('compatible');
+		expect(soundSupport('Paperthin', '1.0.0')).toBe('incompatible');
+		expect(soundSupport('Otro', '1.0.0')).toBe('untested');
+	});
+
+	it('has an end marker', () => {
+		expect(scriptWithSounds('', tracks).trim().endsWith(soundsBlockEnd)).toBe(
+			true
+		);
+	});
+});

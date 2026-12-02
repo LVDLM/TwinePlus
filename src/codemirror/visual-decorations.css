@@ -176,3 +176,32 @@
 	vertical-align: middle;
 	width: 100%;
 }
+
+.visual-sound {
+	background: #e8eefc;
+	border: 1px solid #9db3e8;
+	border-radius: 12px;
+	color: #1d3a8a;
+	cursor: text;
+	font-size: 0.85em;
+	padding: 0 8px;
+	white-space: nowrap;
+}
+
+.visual-sound-evento {
+	background: #f3e8fc;
+	border-color: #c39de8;
+	color: #5b1d8a;
+}
+
+.visual-sound-efecto {
+	background: #fcf1e8;
+	border-color: #e8bd9d;
+	color: #8a4a1d;
+}
+
+.visual-sound-parar {
+	background: #f1f1f1;
+	border-color: #bbb;
+	color: #444;
+}

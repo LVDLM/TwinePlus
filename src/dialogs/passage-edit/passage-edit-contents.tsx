@@ -86,6 +86,10 @@ export const PassageEditContents: React.FC<
 			enableVisualDecorations(cmEditor, {
 				dialect,
 				linkTargetLabel: t('dialogs.passageEdit.visual.linkGoesTo'),
+				soundLabel: (role, track) =>
+					role === 'parar'
+						? t('dialogs.passageEdit.visual.sound.roles.parar')
+						: `${t(`dialogs.passageEdit.visual.sound.roles.${role}`)}: ${track}`,
 				resolveImageSrc: src => displayableImageSrc(storyRef.current, src)
 			});
 		} else {

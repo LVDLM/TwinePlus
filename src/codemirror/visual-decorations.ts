@@ -19,6 +19,8 @@ export interface VisualDecorationOptions {
 	resolveImageSrc: (src: string) => string;
 	/** Label used for links in the visual view, e.g. "Go to". */
 	linkTargetLabel?: string;
+	/** Text of the chip that shows a sound marker, e.g. "Effect: Growl". */
+	soundLabel?: (role: string, track: string) => string;
 }
 
 interface VisualState {
@@ -167,6 +169,22 @@ function imageWidget(
 	return el;
 }
 
+function soundWidget(
+	editor: CodeMirror.Editor,
+	token: VisualToken,
+	options: VisualDecorationOptions
+) {
+	const el = document.createElement('span');
+	const role = token.text ?? '';
+	const track = token.target ?? '';
+
+	el.className = `visual-sound visual-sound-${role}`;
+	el.textContent = `🔊 ${options.soundLabel?.(role, track) ?? `${role} ${track}`}`;
+	el.title = el.textContent;
+	el.addEventListener('mousedown', moveCursorInto(editor, token.from + 1));
+	return el;
+}
+
 function hiddenWidget() {
 	const el = document.createElement('span');
 
@@ -260,6 +278,17 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 						usedImageKeys.set(src, occurrence + 1);
 						mark(token.from, token.to, {
 							replacedWith: imageWidget(editor, token, state, occurrence)
+						});
+					}
+					break;
+
+				case 'sound':
+					if (revealed) {
+						mark(token.from, token.to, {className: 'visual-link-source'});
+					} else {
+						mark(token.from, token.to, {
+							replacedWith: soundWidget(editor, token, state.options),
+							handleMouseEvents: false
 						});
 					}
 					break;

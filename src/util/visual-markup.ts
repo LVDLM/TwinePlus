@@ -16,6 +16,7 @@ export type VisualTokenType =
 	| 'italic'
 	| 'link'
 	| 'macro'
+	| 'sound'
 	| 'strike'
 	| 'underline'
 	| 'variable';
@@ -213,6 +214,26 @@ export function tokenizeVisualMarkup(
 			to: match.index + match[0].length,
 			text: linkText,
 			target
+		});
+		protect(match.index, match.index + match[0].length);
+	}
+
+	// Sound markers: <span data-sonido="fondo" data-pista="Bosque"></span>
+
+	const soundRegexp =
+		/<span\b[^>]*\bdata-sonido\s*=\s*"([^"]*)"[^>]*>\s*<\/span>/gi;
+
+	while ((match = soundRegexp.exec(text))) {
+		if (isProtected(match.index)) {
+			continue;
+		}
+
+		tokens.push({
+			type: 'sound',
+			from: match.index,
+			to: match.index + match[0].length,
+			text: match[1],
+			target: attribute(match[0], 'data-pista') ?? ''
 		});
 		protect(match.index, match.index + match[0].length);
 	}
