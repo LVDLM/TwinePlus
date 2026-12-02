@@ -178,6 +178,10 @@
 }
 
 .visual-sound {
+	align-items: center;
+	display: inline-flex;
+	max-width: 100%;
+	vertical-align: middle;
 	background: #e8eefc;
 	border: 1px solid #9db3e8;
 	border-radius: 12px;
@@ -223,4 +227,14 @@
 
 .visual-sound-remove:hover {
 	background: rgba(0, 0, 0, 0.15);
+}
+
+.visual-sound > span:first-child {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.visual-sound-remove {
+	flex: none;
 }

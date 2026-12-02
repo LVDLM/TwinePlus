@@ -33,7 +33,7 @@ import {
 } from '../../codemirror/visual-commands';
 import {InsertImageButton} from './insert-image-button';
 import {InsertSoundButton} from './insert-sound-button';
-import {soundMarker, SoundRole} from '../../util/story-sounds';
+import {findSoundMarkers, soundMarker, SoundRole} from '../../util/story-sounds';
 import {StorySoundsDialog} from '../story-sounds';
 import {updatePassage} from '../../store/stories';
 import {
@@ -147,9 +147,30 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 	}
 
 	function insertSound(role: SoundRole, track: string, fade: number) {
-		run(editor =>
-			editor.getDoc().replaceSelection(soundMarker(role, track, fade), 'end')
-		);
+		run(editor => {
+			const doc = editor.getDoc();
+
+			// A passage has one background music, one event music and one stop.
+			// Inserting another replaces the old one instead of piling up.
+
+			if (role !== 'efecto') {
+				const old = findSoundMarkers(doc.getValue()).filter(
+					marker => marker.role === role
+				);
+
+				editor.operation(() => {
+					for (const marker of old.reverse()) {
+						doc.replaceRange(
+							'',
+							doc.posFromIndex(marker.from),
+							doc.posFromIndex(marker.to)
+						);
+					}
+				});
+			}
+
+			doc.replaceSelection(soundMarker(role, track, fade), 'end');
+		});
 	}
 
 	function openSounds() {
