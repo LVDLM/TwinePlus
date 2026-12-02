@@ -520,7 +520,8 @@
 				"activar": "Activar sonido",
 				"silenciar": "Silenciar",
 				"activarSilencio": "Sonido desactivado"
-			}
+			},
+			"nameTaken": "Ese nombre está vacío o ya lo usa otra pista."
 		}
 	},
 	"electron": {

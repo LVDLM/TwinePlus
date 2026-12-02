@@ -205,3 +205,10 @@
 	border-color: #bbb;
 	color: #444;
 }
+
+.visual-sound-missing {
+	background: #fde8e8;
+	border-color: #e89d9d;
+	color: #8a1d1d;
+	text-decoration: line-through;
+}

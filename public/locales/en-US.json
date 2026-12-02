@@ -512,7 +512,8 @@
 				"activar": "Enable sound",
 				"silenciar": "Mute",
 				"activarSilencio": "Sound off"
-			}
+			},
+			"nameTaken": "That name is empty or already used by another track."
 		}
 	},
 	"electron": {

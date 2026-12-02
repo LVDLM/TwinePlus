@@ -245,6 +245,29 @@ export function findSoundMarkers(text: string): SoundMarker[] {
 }
 
 /**
+ * Returns passage text with a track renamed in its markers.
+ */
+export function renameSoundInText(text: string, from: string, to: string) {
+	let result = '';
+	let last = 0;
+
+	for (const marker of findSoundMarkers(text)) {
+		if (marker.track !== from) {
+			continue;
+		}
+
+		result +=
+			text.substring(last, marker.from) +
+			text
+				.substring(marker.from, marker.to)
+				.replace(/(data-pista\s*=\s*")[^"]*"/i, (_, start) => `${start}${to}"`);
+		last = marker.to;
+	}
+
+	return result + text.substring(last);
+}
+
+/**
  * How many passages use each track, by name.
  */
 export function soundUsage(story: Pick<Story, 'passages'>) {

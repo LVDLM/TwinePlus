@@ -36,10 +36,20 @@
 }
 
 .story-sounds-name {
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: var(--corner-round);
 	flex: 1 1 10em;
+	font: inherit;
 	font-weight: bold;
 	min-width: 0;
-	overflow-wrap: anywhere;
+	padding: 2px 4px;
+}
+
+.story-sounds-name:hover,
+.story-sounds-name:focus {
+	background: white;
+	border-color: var(--gray);
 }
 
 .story-sounds-info {

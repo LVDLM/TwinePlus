@@ -1,4 +1,10 @@
-import {IconCheck, IconMusic, IconX} from '@tabler/icons';
+import {
+	IconCheck,
+	IconMusic,
+	IconPlayerPlay,
+	IconPlayerStop,
+	IconX
+} from '@tabler/icons';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {ButtonBar} from '../../components/container/button-bar';
@@ -24,10 +30,46 @@ export const InsertSoundButton: React.FC<InsertSoundButtonProps> = props => {
 	const [fade, setFade] = React.useState(1);
 	const {t} = useTranslation();
 	const tracks = React.useMemo(() => storySounds(story), [story.script]);
+	const [listening, setListening] = React.useState(false);
+	const audioRef = React.useRef<HTMLAudioElement>();
 	const needsTrack = role !== 'parar';
 	const chosen = tracks.some(item => item.nombre === track)
 		? track
 		: tracks[0]?.nombre ?? '';
+
+	function stopListening() {
+		audioRef.current?.pause();
+		audioRef.current = undefined;
+		setListening(false);
+	}
+
+	function listen() {
+		const item = tracks.find(candidate => candidate.nombre === chosen);
+
+		if (!item) {
+			return;
+		}
+
+		stopListening();
+
+		const audio = new Audio(item.url);
+
+		audio.volume = item.volumen;
+		audio.onended = () => setListening(false);
+		audio.onerror = () => setListening(false);
+		audioRef.current = audio;
+		setListening(true);
+		audio.play().catch(() => setListening(false));
+	}
+
+	// Stop the preview when the popover closes or the track changes.
+
+	React.useEffect(() => {
+		if (!open) {
+			stopListening();
+		}
+	}, [open]);
+	React.useEffect(() => stopListening, []);
 
 	function handleSubmit(event: React.FormEvent) {
 		event.preventDefault();
@@ -72,19 +114,33 @@ export const InsertSoundButton: React.FC<InsertSoundButtonProps> = props => {
 							(tracks.length === 0 ? (
 								<p>{t('dialogs.passageEdit.visual.sound.noTracks')}</p>
 							) : (
-								<label>
-									{t('dialogs.passageEdit.visual.sound.track')}
-									<select
-										onChange={e => setTrack(e.target.value)}
-										value={chosen}
-									>
-										{tracks.map(item => (
-											<option key={item.nombre} value={item.nombre}>
-												{item.nombre}
-											</option>
-										))}
-									</select>
-								</label>
+								<div className="insert-sound-track">
+									<label>
+										{t('dialogs.passageEdit.visual.sound.track')}
+										<select
+											onChange={e => {
+												stopListening();
+												setTrack(e.target.value);
+											}}
+											value={chosen}
+										>
+											{tracks.map(item => (
+												<option key={item.nombre} value={item.nombre}>
+													{item.nombre}
+												</option>
+											))}
+										</select>
+									</label>
+									<IconButton
+										icon={listening ? <IconPlayerStop /> : <IconPlayerPlay />}
+										label={t(
+											listening
+												? 'dialogs.storySounds.stop'
+												: 'dialogs.storySounds.listen'
+										)}
+										onClick={listening ? stopListening : listen}
+									/>
+								</div>
 							))}
 						{role !== 'efecto' && (
 							<label>

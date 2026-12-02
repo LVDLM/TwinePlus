@@ -15,11 +15,19 @@ import {
 } from '../../components/container/dialog-card';
 import {IconButton} from '../../components/control/icon-button';
 import {PromptButton} from '../../components/control/prompt-button';
-import {storyWithId, updateStory, useStoriesContext} from '../../store/stories';
+import {
+	storyWithId,
+	updatePassage,
+	updateStory,
+	useStoriesContext
+} from '../../store/stories';
 import {isRemoteUrl} from '../../util/story-images';
 import {
 	downloadSound,
 	isEmbeddedSound,
+	findSoundMarkers,
+	renameSoundInText,
+	safeTrackName,
 	scriptWithSounds,
 	soundFileToDataUri,
 	soundMaxSize,
@@ -44,6 +52,40 @@ function megabytes(size: number, locale: string) {
 		minimumFractionDigits: 1
 	})} MB`;
 }
+
+/** A name that is edited freely and applied when leaving the field. */
+const TrackName: React.FC<{
+	name: string;
+	onRename: (name: string) => boolean;
+}> = ({name, onRename}) => {
+	const [draft, setDraft] = React.useState(name);
+	const {t} = useTranslation();
+
+	React.useEffect(() => setDraft(name), [name]);
+
+	function commit() {
+		if (draft === name || !onRename(draft)) {
+			setDraft(name);
+		}
+	}
+
+	return (
+		<input
+			aria-label={t('dialogs.storySounds.name')}
+			className="story-sounds-name"
+			onBlur={commit}
+			onChange={e => setDraft(e.target.value)}
+			onKeyDown={e => {
+				if (e.key === 'Enter') {
+					e.currentTarget.blur();
+				} else if (e.key === 'Escape') {
+					setDraft(name);
+				}
+			}}
+			value={draft}
+		/>
+	);
+};
 
 export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 	const {storyId, ...other} = props;
@@ -118,6 +160,48 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 		if (props.volumen !== undefined && audioRef.current && playing === name) {
 			audioRef.current.volume = props.volumen;
 		}
+	}
+
+	/** Renames a track and the markers in passages that use it. */
+	function rename(oldName: string, newName: string) {
+		const name = safeTrackName(newName);
+
+		if (
+			name === '' ||
+			tracks.some(
+				track =>
+					track.nombre !== oldName &&
+					track.nombre.toLowerCase() === name.toLowerCase()
+			)
+		) {
+			setMessage(t('dialogs.storySounds.nameTaken'));
+			return false;
+		}
+
+		setMessage(undefined);
+
+		const current = storyRef.current;
+
+		for (const passage of current.passages) {
+			if (findSoundMarkers(passage.text).some(m => m.track === oldName)) {
+				dispatch(
+					updatePassage(
+						current,
+						passage,
+						{text: renameSoundInText(passage.text, oldName, name)},
+						{dontUpdateOthers: true}
+					)
+				);
+			}
+		}
+
+		update(oldName, {nombre: name});
+
+		if (playing === oldName) {
+			setPlaying(name);
+		}
+
+		return true;
 	}
 
 	function stop() {
@@ -288,7 +372,10 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 
 							return (
 								<li className="story-sounds-track" key={track.nombre}>
-									<span className="story-sounds-name">{track.nombre}</span>
+									<TrackName
+										name={track.nombre}
+										onRename={name => rename(track.nombre, name)}
+									/>
 									<label className="story-sounds-volume">
 										{t('dialogs.storySounds.volume')}
 										<input

@@ -24,6 +24,7 @@ import {
 import {toggleWrap} from '../../codemirror/visual-commands';
 import {storyTemplates, templateForPassage} from '../../util/story-templates';
 import {dialectSyntax} from '../../util/visual-markup';
+import {storySounds} from '../../util/story-sounds';
 
 export interface PassageEditContentsProps {
 	disabled?: boolean;
@@ -77,6 +78,11 @@ export const PassageEditContents: React.FC<
 		[story.passages]
 	);
 
+	const soundNames = React.useMemo(
+		() => storySounds(story).map(track => track.nombre).join('\n'),
+		[story.script]
+	);
+
 	React.useEffect(() => {
 		if (!cmEditor) {
 			return;
@@ -90,12 +96,13 @@ export const PassageEditContents: React.FC<
 					role === 'parar'
 						? t('dialogs.passageEdit.visual.sound.roles.parar')
 						: `${t(`dialogs.passageEdit.visual.sound.roles.${role}`)}: ${track}`,
+				soundExists: track => soundNames.split('\n').includes(track),
 				resolveImageSrc: src => displayableImageSrc(storyRef.current, src)
 			});
 		} else {
 			disableVisualDecorations(cmEditor);
 		}
-	}, [cmEditor, dialect, imageKey, t, visual]);
+	}, [cmEditor, dialect, imageKey, soundNames, t, visual]);
 
 	React.useEffect(() => {
 		if (!cmEditor || !visual) {

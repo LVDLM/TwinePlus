@@ -1,6 +1,7 @@
 import {
 	findSoundMarkers,
 	parseSounds,
+	renameSoundInText,
 	safeTrackName,
 	scriptWithSounds,
 	soundMarker,
@@ -108,5 +109,19 @@ describe('story sounds', () => {
 		expect(scriptWithSounds('', tracks).trim().endsWith(soundsBlockEnd)).toBe(
 			true
 		);
+	});
+});
+
+describe('renaming sounds in passage text', () => {
+	it('renames only the markers of that track', () => {
+		const text = `${soundMarker('fondo', 'A', 2)} x ${soundMarker('efecto', 'B')} ${soundMarker('evento', 'A')}`;
+		const renamed = renameSoundInText(text, 'A', 'C$&');
+
+		expect(findSoundMarkers(renamed).map(m => [m.role, m.track, m.fade])).toEqual([
+			['fondo', 'C$&', 2],
+			['efecto', 'B', undefined],
+			['evento', 'C$&', undefined]
+		]);
+		expect(renameSoundInText('sin marcas', 'A', 'B')).toBe('sin marcas');
 	});
 });

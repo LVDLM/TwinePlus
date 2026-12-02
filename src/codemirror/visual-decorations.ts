@@ -21,6 +21,8 @@ export interface VisualDecorationOptions {
 	linkTargetLabel?: string;
 	/** Text of the chip that shows a sound marker, e.g. "Effect: Growl". */
 	soundLabel?: (role: string, track: string) => string;
+	/** Whether a track exists in the story's sounds; missing ones are flagged. */
+	soundExists?: (track: string) => boolean;
 }
 
 interface VisualState {
@@ -178,8 +180,11 @@ function soundWidget(
 	const role = token.text ?? '';
 	const track = token.target ?? '';
 
-	el.className = `visual-sound visual-sound-${role}`;
-	el.textContent = `🔊 ${options.soundLabel?.(role, track) ?? `${role} ${track}`}`;
+	const missing =
+		role !== 'parar' && options.soundExists?.(track) === false;
+
+	el.className = `visual-sound visual-sound-${role}${missing ? ' visual-sound-missing' : ''}`;
+	el.textContent = `${missing ? '⚠' : '🔊'} ${options.soundLabel?.(role, track) ?? `${role} ${track}`}`;
 	el.title = el.textContent;
 	el.addEventListener('mousedown', moveCursorInto(editor, token.from + 1));
 	return el;

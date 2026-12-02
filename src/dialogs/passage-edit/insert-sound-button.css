@@ -30,3 +30,13 @@
 	padding: 0;
 	text-decoration: underline;
 }
+
+.insert-sound-track {
+	align-items: flex-end;
+	display: flex;
+	gap: var(--grid-size);
+}
+
+.insert-sound-track label {
+	flex: 1;
+}
