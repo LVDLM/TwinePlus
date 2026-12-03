@@ -1,71 +1,75 @@
-## twinejs
+# Twine · edición visual para libro-juegos
 
-by Chris Klimas, Lorenzo Ancora, Leon Arnott, Daithi O Crualaoich, Ingrid Cheung,
-Thomas Michael Edwards, Micah Fitch, Juhana Leinonen, Michael Savich, and Ross Smith
+Una versión personal de [Twine 2](https://twinery.org) (la herramienta de código abierto de Chris Klimas para crear historias interactivas), pensada para quien quiere **escribir ficción interactiva y libro-juegos sin tener que programar**, pero sin renunciar a la potencia de Twine cuando se necesita.
 
-### SYNOPSIS
+Es un *fork* de [klembot/twinejs](https://github.com/klembot/twinejs) (v2.12.1) y se publica bajo la misma licencia, GPL-3.0. Todo el trabajo se encuentra en la rama `editor-visual`.
 
-This is a port of Twine to a browser and Electron app. See
-[twinery.org](https://twinery.org) for more info.
+> **Estado:** proyecto en desarrollo activo y de uso personal. Funciona, pero no es una versión oficial de Twine y puede cambiar sin previo aviso. Haz copias de seguridad de tus historias (Biblioteca → Archivar).
 
-The story formats in minified format under `story-formats/` exist in separate
-repositories:
+## Qué aporta esta versión
 
--   [Harlowe](https://foss.heptapod.net/games/harlowe/)
--   [Paperthin](https://github.com/klembot/paperthin)
--   [Snowman](https://github.com/klembot/snowman)
--   [SugarCube](https://github.com/tmedwards/sugarcube-2)
+### Editor visual (WYSIWYG)
+- Escribes viendo el resultado final: negritas, cursivas, títulos, separadores, enlaces e imágenes se muestran formateados, no como código.
+- Barra de herramientas con botones para los elementos habituales y acceso al **código** cuando quieras controlarlo.
+- Los enlaces entre pasajes se editan con un selector, sin memorizar la sintaxis.
+- Funciona con los formatos de historia habituales (Harlowe, SugarCube, Chapbook, Snowman).
 
-#### BUILDS
+### Plantillas
+- Plantillas reutilizables para insertar estructuras repetidas en los pasajes.
 
-Binary packages for Twine are available on the
-[Releases](https://github.com/klembot/twinejs/releases) tab for Windows, MacOS
-and Linux. Community-created builds exist on other platforms, such as the Snap
-Store or Arch User Repository. As always, only install from sources you trust.
+### Importación de ePub
+- Convierte un libro en formato ePub en una historia de Twine (pasajes y enlaces), como punto de partida para adaptar libro-juegos existentes.
 
-### INSTALL
+### Imágenes
+- Adjuntar imágenes (se reducen y se incrustan en la historia) o enlazarlas desde una dirección web.
 
-Run `npm install` at the top level of the directory to install all goodies.
+### Persistencia más robusta
+- Las historias se guardan en IndexedDB, que admite mucho más contenido que `localStorage`, necesario cuando hay imágenes y sonidos incrustados.
 
-Working with the documentation requires installing
-[mdbook](https://rust-lang.github.io/mdBook/), which is not a Node-based
-project. You can either install it directly from the project web site or use
-your operating system's package manager.
+### Sonido
+Sistema de sonido independiente del formato de historia:
+- **Biblioteca de sonidos** (botón *Sonidos*): adjunta archivos o enlaza audios, ajusta el volumen de cada uno y organízalos en **grupos** plegables (*Música* y *Efectos* de serie; puedes crear otros, por ejemplo *Diálogos*).
+- **Cuatro funciones por pasaje:** música de fondo (continúa entre pasajes), música de evento (pausa la de fondo mientras se muestra), efecto puntual y parar la música. Los fundidos se ajustan por inserción.
+- **Para el lector:** botón 🔊 con control de volumen separado para música y efectos, y silenciar. Respeta el bloqueo de autoplay de los navegadores.
+- En el editor, los sonidos aparecen como etiquetas que se pueden quitar con ×, y las tarjetas de pasaje muestran un icono para localizar fácilmente dónde hay sonido.
 
-### BUILDING
+### Objetos y mapas (Nivel 1 de las mecánicas de libro-juego)
+- **Biblioteca de objetos** (botón *Objetos*): objetos y mapas con descripción e imagen, organizados en grupos (Equipo, Armas, Tesoros…).
+- **En los pasajes:** el lector *obtiene* o *pierde* un objeto (una sola vez, aunque repita el pasaje), y se puede **mostrar un texto o una opción solo si el lector tiene —o no tiene— cierto objeto**. Lo bloqueado se oculta, o se muestra apagado si lo prefieres.
+- **Mochila para el lector:** botón con el inventario por grupos y visor de mapas; avisos al obtener o perder objetos.
+- Cada objeto se define **una sola vez** y se reutiliza en todos los pasajes; renombrarlo actualiza todos los usos.
 
-Run `npm start` to begin serving a development version of Twine locally. This
-server will automatically update with changes you make.
+### Hoja de personaje, dados y combate (en preparación)
+Siguientes fases previstas: atributos con fórmulas de dados (por ejemplo, el preset «Aventura sin fin» con Destreza, Resistencia y Suerte), hoja de aventura para el lector, pruebas de atributo y de suerte, tiradas de dados, condiciones avanzadas, un bloque de combate listo para usar, y sugerencias guiadas al importar un ePub para convertir progresivamente un libro-juego (siempre con revisión del autor, nunca de forma automática).
 
-Run `npm run start:electron` to run a development version of the Electron app.
-**Running this can damage files in your Twine storied folder. Take a backup copy
-of this folder before proceeding.** Most of the app will automatically update as
-you work, but if you want the app to read story files initially again, you will
-need to restart the process.
+## Cómo funciona (y por qué es compatible con varios formatos)
 
-To create a release, run `npm run build`. Finished files will be found under
-`dist/`. In order to build Windows apps on macOS or Linux, you will need to have
-[Wine](https://www.winehq.org/) and [makensis](http://nsis.sourceforge.net/)
-installed. A file named `2.json` is created under `dist/` which contains
-information relevant to the autoupdater process, and is currently posted to
-https://twinery.org/latestversion/2.json.
+Las mecánicas (sonido, objetos…) **no dependen del formato de historia**: se guardan en el *JavaScript de la historia* y los pasajes llevan marcas invisibles. Un pequeño motor incluido en la historia publicada reacciona a esas marcas. Así, el mismo contenido funciona en Harlowe 3, SugarCube 2, Chapbook 2 y Snowman 2 (Paperthin no es compatible; versiones anteriores, sin probar). El editor avisa de la compatibilidad del formato elegido, y actualiza el motor automáticamente al abrir historias hechas con versiones anteriores.
 
-The build process looks for these environment variables when notarizing a macOS
-build:
+## Limitaciones conocidas
+- Las funciones de *deshacer/volver* y de *guardar/cargar partida* propias de cada formato no rebobinan ni incluyen el inventario.
+- Volver al pasaje inicial reinicia la mochila.
+- Los sonidos y mapas incrustados aumentan el tamaño del archivo y el tiempo de carga; para historias grandes conviene enlazarlos desde una dirección web.
+- Probado en Chromium; Safari y móviles aún sin verificar.
 
-- `APPLE_APP_ID`: The app ID to use. The convention is `country.company.appname`.
-- `APPLE_ID`: User name of the Apple account to use for notarization.
-- `APPLE_ID_PASSWORD`: App-specific password for the Apple account to use for
-  notarization.
-- `APPLE_TEAM_ID`: ID of the Apple team account to use for notarization.
+## Probarlo en tu ordenador
 
-If any of these environment variables are not set, the build process will skip
-notarizing. This means users will need to right-click the application and open
-it manually.
+Necesitas [Node.js](https://nodejs.org) y Git.
 
-You must have the full Xcode app installed to notarize the app, not just the
-Xcode command line tools.
+```bash
+git clone https://github.com/LVDLM/twinejs.git
+cd twinejs
+git checkout editor-visual
+npm install
+npm start        # abre http://localhost:5173
+```
 
-`npm test` will test the source code respectively.
+Para actualizar más adelante: `git pull`. Si da conflicto con `package-lock.json`, ejecuta antes `git checkout -- package-lock.json`.
 
-`npm run clean` will delete existing files in `electron-build/` and `dist/`.
+Otras órdenes útiles: `npm test` (pruebas), `npm run build` (versión publicable en `dist/`). Los detalles de compilación de la aplicación de escritorio (Electron) y de la documentación son los del proyecto original de Twine: consulta [CONTRIBUTING.md](CONTRIBUTING.md) y la carpeta [docs](docs).
+
+## Créditos y licencia
+
+Twine es obra de Chris Klimas y muchos colaboradores (Lorenzo Ancora, Leon Arnott, Daithi O Crualaoich, Ingrid Cheung, Thomas Michael Edwards, Micah Fitch, Juhana Leinonen, Michael Savich, Ross Smith…). Los formatos de historia viven en repositorios aparte: [Harlowe](https://foss.heptapod.net/games/harlowe/), [Paperthin](https://github.com/klembot/paperthin), [Snowman](https://github.com/klembot/snowman) y [SugarCube](https://github.com/tmedwards/sugarcube-2).
+
+Las ampliaciones de esta versión se han desarrollado con la ayuda de Claude (Anthropic). Licencia: [GPL-3.0](LICENSE).
