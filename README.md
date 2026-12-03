@@ -1,4 +1,4 @@
-# Twine · edición visual para libro-juegos
+# TwinePlus · edición visual para libro-juegos
 
 Una versión personal de [Twine 2](https://twinery.org) (la herramienta de código abierto de Chris Klimas para crear historias interactivas), pensada para quien quiere **escribir ficción interactiva y libro-juegos sin tener que programar**, pero sin renunciar a la potencia de Twine cuando se necesita.
 
@@ -57,8 +57,8 @@ Las mecánicas (sonido, objetos…) **no dependen del formato de historia**: se 
 Necesitas [Node.js](https://nodejs.org) y Git.
 
 ```bash
-git clone https://github.com/LVDLM/twinejs.git
-cd twinejs
+git clone https://github.com/LVDLM/TwinePlus.git
+cd TwinePlus
 git checkout editor-visual
 npm install
 npm start        # abre http://localhost:5173
