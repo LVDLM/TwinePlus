@@ -5,6 +5,7 @@ import {
 	passagesWithSound,
 	renameSoundInText,
 	safeTrackName,
+	scriptWithCurrentSoundEngine,
 	scriptWithSounds,
 	soundMarker,
 	soundsBlockEnd,
@@ -187,5 +188,21 @@ describe('sound groups', () => {
 
 		expect(parseSoundGroups(script)).toEqual(groups);
 		expect(scriptWithSounds(script, [], undefined, groups.slice(0, 2))).toBe('');
+	});
+});
+
+describe('updating the engine in old stories', () => {
+	it('rebuilds the block only if the engine is old', () => {
+		const current = scriptWithSounds('var x;', tracks);
+		const old = current.replace('var DUCK = 0.25;', 'var DUCK = 0.5;');
+
+		expect(old).not.toBe(current);
+		expect(scriptWithCurrentSoundEngine(current)).toBeUndefined();
+		expect(scriptWithCurrentSoundEngine('var y;')).toBeUndefined();
+
+		const updated = scriptWithCurrentSoundEngine(old) as string;
+
+		expect(updated).toBe(current);
+		expect(updated).toContain('var x;');
 	});
 });

@@ -548,8 +548,8 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 						const groupTracks = tracks.filter(track => track.grupo === group.nombre);
 
 						return (
-							<section className="story-sounds-group" key={group.nombre}>
-								<h3 className="story-sounds-group-title">
+							<details className="story-sounds-group" key={group.nombre} open>
+								<summary className="story-sounds-group-title">
 									<span>
 										{group.nombre} ({groupTracks.length})
 									</span>
@@ -584,7 +584,7 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 											/>
 										</>
 									)}
-								</h3>
+								</summary>
 								<ul className="story-sounds-list">
 									{groupTracks.map(track => {
 							const uses = usage.get(track.nombre) ?? 0;
@@ -694,7 +694,7 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 							);
 						})}
 								</ul>
-							</section>
+							</details>
 						);
 					})
 				)}

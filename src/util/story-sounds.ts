@@ -466,3 +466,23 @@ export function passagesWithSound(
 		)
 		.map(passage => passage.id);
 }
+
+/**
+ * The engine travels inside each story's script, so stories made with an
+ * older version keep the old engine. Returns the script with the block
+ * rebuilt with the current engine, or undefined if there's nothing to update.
+ */
+export function scriptWithCurrentSoundEngine(
+	script: string,
+	texts?: SoundTexts
+) {
+	if (!script.includes(soundsBlockStart) || script.includes(soundEngineCode)) {
+		return undefined;
+	}
+
+	const tracks = parseSounds(script);
+
+	return tracks.length === 0
+		? undefined
+		: scriptWithSounds(script, tracks, texts, parseSoundGroups(script));
+}

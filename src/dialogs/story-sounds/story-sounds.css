@@ -95,6 +95,7 @@
 
 .story-sounds-group-title {
 	align-items: center;
+	cursor: pointer;
 	border-bottom: 2px solid var(--gray);
 	display: flex;
 	flex-wrap: wrap;
@@ -122,4 +123,21 @@
 	font: inherit;
 	max-width: 12em;
 	padding: 2px 4px;
+}
+
+.story-sounds-group-title {
+	list-style: none;
+}
+
+.story-sounds-group-title::-webkit-details-marker {
+	display: none;
+}
+
+.story-sounds-group-title::before {
+	content: '▸';
+	width: 1em;
+}
+
+.story-sounds-group[open] > .story-sounds-group-title::before {
+	content: '▾';
 }
