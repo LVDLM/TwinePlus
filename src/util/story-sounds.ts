@@ -24,12 +24,41 @@ export interface SoundTrack {
 	url: string;
 	/** From 0 to 1. */
 	volumen: number;
+	/** Name of its group; tracks without one use the channel of their use. */
+	grupo?: string;
+}
+
+/**
+ * The volume control that readers have for a group: one for music and one
+ * for everything else (effects, voices…).
+ */
+export type SoundChannel = 'musica' | 'efectos';
+
+export interface SoundGroup {
+	nombre: string;
+	canal: SoundChannel;
+	/** Groups every story has; they can't be removed. */
+	fijo?: boolean;
+}
+
+/** The two groups every story has. */
+export function defaultSoundGroups(names: {
+	musica: string;
+	efectos: string;
+}): SoundGroup[] {
+	return [
+		{nombre: names.musica, canal: 'musica', fijo: true},
+		{nombre: names.efectos, canal: 'efectos', fijo: true}
+	];
 }
 
 export interface SoundTexts {
 	activar: string;
 	silenciar: string;
 	activarSilencio: string;
+	/** Names of the two volume controls in the published story. */
+	musica: string;
+	efectos: string;
 }
 
 export interface SoundMarker {
@@ -47,7 +76,9 @@ export const soundsBlockEnd = '/* twine-sonidos: fin */';
 export const defaultSoundTexts: SoundTexts = {
 	activar: 'Activar sonido',
 	silenciar: 'Silenciar',
-	activarSilencio: 'Sonido desactivado'
+	activarSilencio: 'Sonido desactivado',
+	musica: 'Música',
+	efectos: 'Efectos'
 };
 
 /** Characters per line of an embedded file, so editors don't choke. */
@@ -105,6 +136,7 @@ function trackStatement(track: SoundTrack) {
 		'window.TwineSonidos.pistas.push({',
 		`"nombre": ${json(track.nombre)},`,
 		`"volumen": ${json(track.volumen)},`,
+		...(track.grupo !== undefined ? [`"grupo": ${json(track.grupo)},`] : []),
 		`"url": ${url}`,
 		'});'
 	].join('\n');
@@ -134,7 +166,8 @@ export function parseSounds(script: string): SoundTrack[] {
 				result.push({
 					nombre: data.nombre,
 					url: data.url,
-					volumen: typeof data.volumen === 'number' ? data.volumen : 1
+					volumen: typeof data.volumen === 'number' ? data.volumen : 1,
+					...(typeof data.grupo === 'string' ? {grupo: data.grupo} : {})
 				});
 			}
 		} catch {
@@ -143,6 +176,33 @@ export function parseSounds(script: string): SoundTrack[] {
 	}
 
 	return result;
+}
+
+/**
+ * Reads the groups from a story script; empty if it has none.
+ */
+export function parseSoundGroups(script: string): SoundGroup[] {
+	const match = /^window\.TwineSonidos\.grupos = (\[.*\]);$/m.exec(script);
+
+	if (!match) {
+		return [];
+	}
+
+	try {
+		return (JSON.parse(match[1]) as SoundGroup[])
+			.filter(group => typeof group.nombre === 'string')
+			.map(group => ({
+				nombre: group.nombre,
+				canal: group.canal === 'musica' ? 'musica' : 'efectos',
+				...(group.fijo ? {fijo: true} : {})
+			}));
+	} catch {
+		return [];
+	}
+}
+
+export function storySoundGroups(story: Pick<Story, 'script'>) {
+	return parseSoundGroups(story.script);
 }
 
 export function storySounds(story: Pick<Story, 'script'>) {
@@ -154,11 +214,13 @@ export function storySounds(story: Pick<Story, 'script'>) {
  */
 export function soundsBlock(
 	tracks: SoundTrack[],
-	texts: SoundTexts = defaultSoundTexts
+	texts: SoundTexts = defaultSoundTexts,
+	groups: SoundGroup[] = []
 ) {
 	return [
 		soundsBlockStart,
 		`window.TwineSonidos = {pistas: [], textos: ${JSON.stringify(texts)}};`,
+		`window.TwineSonidos.grupos = ${JSON.stringify(groups).replace(/<\//g, '<\\/')};`,
 		...tracks.map(trackStatement),
 		soundEngineCode,
 		soundsBlockEnd
@@ -172,11 +234,18 @@ export function soundsBlock(
 export function scriptWithSounds(
 	script: string,
 	tracks: SoundTrack[],
-	texts?: SoundTexts
+	texts?: SoundTexts,
+	groups: SoundGroup[] = []
 ) {
 	const start = script.indexOf(soundsBlockStart);
 	const end = script.indexOf(soundsBlockEnd);
-	const block = tracks.length > 0 ? soundsBlock(tracks, texts) : '';
+
+	// Groups made by the author are kept even before they have tracks.
+
+	const block =
+		tracks.length > 0 || groups.some(group => !group.fijo)
+			? soundsBlock(tracks, texts, groups)
+			: '';
 
 	if (start !== -1 && end !== -1 && end > start) {
 		const before = script.substring(0, start);

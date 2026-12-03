@@ -1,5 +1,6 @@
 import {
 	IconCloudDownload,
+	IconFolderPlus,
 	IconHighlight,
 	IconLink,
 	IconPlayerPlay,
@@ -34,7 +35,11 @@ import {
 	soundRoles,
 	renameSoundInText,
 	safeTrackName,
+	defaultSoundGroups,
 	scriptWithSounds,
+	SoundChannel,
+	SoundGroup,
+	storySoundGroups,
 	soundFileToDataUri,
 	soundMaxSize,
 	soundSize,
@@ -97,7 +102,53 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 	const {storyId, ...other} = props;
 	const {dispatch, stories} = useStoriesContext();
 	const story = storyWithId(stories, storyId);
-	const [tracks, setTracks] = React.useState(() => storySounds(story));
+	const {i18n, t} = useTranslation();
+	const [groups, setGroups] = React.useState<SoundGroup[]>(() => {
+		const stored = storySoundGroups(story);
+		const defaults = defaultSoundGroups({
+			musica: t('dialogs.storySounds.texts.musica'),
+			efectos: t('dialogs.storySounds.texts.efectos')
+		});
+
+		// Every story has a music group and an effects group.
+
+		return [
+			...defaults.filter(
+				group => !stored.some(other => other.fijo && other.canal === group.canal)
+			),
+			...stored
+		].sort((a, b) => (a.fijo === b.fijo ? 0 : a.fijo ? -1 : 1));
+	});
+	const [tracks, setTracks] = React.useState(() => {
+		const names = new Set(groups.map(group => group.nombre));
+		const effectsOnly = new Set<string>();
+		const music = new Set<string>();
+
+		// Tracks from before groups existed go to the group of their use.
+
+		for (const passage of story.passages) {
+			for (const marker of findSoundMarkers(passage.text)) {
+				(marker.role === 'efecto' ? effectsOnly : music).add(marker.track);
+			}
+		}
+
+		const musicGroup = groups.find(group => group.fijo && group.canal === 'musica');
+		const effectsGroup = groups.find(group => group.fijo && group.canal === 'efectos');
+
+		return storySounds(story).map(track =>
+			track.grupo !== undefined && names.has(track.grupo)
+				? track
+				: {
+						...track,
+						grupo: (effectsOnly.has(track.nombre) && !music.has(track.nombre)
+							? effectsGroup
+							: musicGroup
+						)?.nombre
+					}
+		);
+	});
+	const [newGroup, setNewGroup] = React.useState('');
+	const [newGroupName, setNewGroupName] = React.useState('');
 	const [playing, setPlaying] = React.useState<string>();
 	const [message, setMessage] = React.useState<string>();
 	const [busy, setBusy] = React.useState<string>();
@@ -107,24 +158,32 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 	const dirty = React.useRef(false);
 	const storyRef = React.useRef(story);
 	const tracksRef = React.useRef(tracks);
+	const groupsRef = React.useRef(groups);
 	const audioRef = React.useRef<HTMLAudioElement>();
 	const fileRef = React.useRef<HTMLInputElement>(null);
-	const {i18n, t} = useTranslation();
 	const usage = soundUsage(story);
 	const support = soundSupport(story.storyFormat, story.storyFormatVersion);
 	const attachedSize = tracks.reduce((sum, track) => sum + soundSize(track), 0);
 
 	storyRef.current = story;
 	tracksRef.current = tracks;
+	groupsRef.current = groups;
 
 	const save = React.useCallback(() => {
 		dispatch(
 			updateStory(stories, storyRef.current, {
-				script: scriptWithSounds(storyRef.current.script, tracksRef.current, {
-					activar: t('dialogs.storySounds.texts.activar'),
-					silenciar: t('dialogs.storySounds.texts.silenciar'),
-					activarSilencio: t('dialogs.storySounds.texts.activarSilencio')
-				})
+				script: scriptWithSounds(
+					storyRef.current.script,
+					tracksRef.current,
+					{
+						activar: t('dialogs.storySounds.texts.activar'),
+						silenciar: t('dialogs.storySounds.texts.silenciar'),
+						activarSilencio: t('dialogs.storySounds.texts.activarSilencio'),
+						musica: t('dialogs.storySounds.texts.musica'),
+						efectos: t('dialogs.storySounds.texts.efectos')
+					},
+					groupsRef.current
+				)
 			})
 		);
 		dirty.current = false;
@@ -144,7 +203,7 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 		const timeout = window.setTimeout(() => saveRef.current(), 400);
 
 		return () => window.clearTimeout(timeout);
-	}, [tracks]);
+	}, [tracks, groups]);
 
 	React.useEffect(
 		() => () => {
@@ -160,6 +219,45 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 	function change(next: SoundTrack[]) {
 		dirty.current = true;
 		setTracks(next);
+	}
+
+	function changeGroups(next: SoundGroup[], nextTracks = tracks) {
+		dirty.current = true;
+		setGroups(next);
+		setTracks(nextTracks);
+	}
+
+	const defaultGroup = (channel: SoundChannel) =>
+		groups.find(group => group.fijo && group.canal === channel)?.nombre;
+	const targetGroup = groups.some(group => group.nombre === newGroup)
+		? newGroup
+		: groups[0]?.nombre;
+
+	function addGroup(name: string) {
+		const clean = safeTrackName(name);
+
+		if (
+			clean === '' ||
+			groups.some(group => group.nombre.toLowerCase() === clean.toLowerCase())
+		) {
+			setMessage(t('dialogs.storySounds.groupTaken'));
+			return;
+		}
+
+		setMessage(undefined);
+		changeGroups([...groups, {nombre: clean, canal: 'efectos'}]);
+		setNewGroup(clean);
+	}
+
+	function removeGroup(group: SoundGroup) {
+		const fallback = defaultGroup(group.canal);
+
+		changeGroups(
+			groups.filter(other => other !== group),
+			tracks.map(track =>
+				track.grupo === group.nombre ? {...track, grupo: fallback} : track
+			)
+		);
 	}
 
 	function update(name: string, props: Partial<SoundTrack>) {
@@ -271,7 +369,8 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 					tracks.map(track => track.nombre)
 				),
 				url: clean,
-				volumen: 1
+				volumen: 1,
+				grupo: targetGroup
 			}
 		]);
 		setNewUrl('');
@@ -307,7 +406,8 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 						tracks.map(track => track.nombre)
 					),
 					url: await soundFileToDataUri(file),
-					volumen: 1
+					volumen: 1,
+					grupo: targetGroup
 				}
 			]);
 		} catch (e) {
@@ -373,7 +473,34 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 						ref={fileRef}
 						type="file"
 					/>
+					<PromptButton
+						icon={<IconFolderPlus />}
+						label={t('dialogs.storySounds.addGroup')}
+						onChange={e => setNewGroupName(e.target.value)}
+						onSubmit={addGroup}
+						prompt={t('dialogs.storySounds.groupPrompt')}
+						submitLabel={t('common.add')}
+						validate={value =>
+							value.trim() !== ''
+								? {valid: true}
+								: {valid: false, message: t('dialogs.storySounds.groupTaken')}
+						}
+						value={newGroupName}
+					/>
 				</ButtonBar>
+				<label className="story-sounds-target">
+					{t('dialogs.storySounds.addTo')}
+					<select
+						onChange={e => setNewGroup(e.target.value)}
+						value={targetGroup}
+					>
+						{groups.map(group => (
+							<option key={group.nombre} value={group.nombre}>
+								{group.nombre}
+							</option>
+						))}
+					</select>
+				</label>
 				{message && <p className="story-sounds-warning">{message}</p>}
 				<div className="story-sounds-find">
 					<select
@@ -414,11 +541,52 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 						{t('dialogs.storySounds.highlighted', {count: highlighted})}
 					</p>
 				)}
-				{tracks.length === 0 ? (
+				{tracks.length === 0 && groups.length <= 2 ? (
 					<p>{t('dialogs.storySounds.empty')}</p>
 				) : (
-					<ul className="story-sounds-list">
-						{tracks.map(track => {
+					groups.map(group => {
+						const groupTracks = tracks.filter(track => track.grupo === group.nombre);
+
+						return (
+							<section className="story-sounds-group" key={group.nombre}>
+								<h3 className="story-sounds-group-title">
+									<span>
+										{group.nombre} ({groupTracks.length})
+									</span>
+									{!group.fijo && (
+										<>
+											<label className="story-sounds-group-channel">
+												{t('dialogs.storySounds.channel')}
+												<select
+													onChange={e =>
+														changeGroups(
+															groups.map(other =>
+																other === group
+																	? {...other, canal: e.target.value as SoundChannel}
+																	: other
+															)
+														)
+													}
+													value={group.canal}
+												>
+													<option value="musica">
+														{t('dialogs.storySounds.texts.musica')}
+													</option>
+													<option value="efectos">
+														{t('dialogs.storySounds.texts.efectos')}
+													</option>
+												</select>
+											</label>
+											<IconButton
+												icon={<IconTrash />}
+												label={t('dialogs.storySounds.removeGroup')}
+												onClick={() => removeGroup(group)}
+											/>
+										</>
+									)}
+								</h3>
+								<ul className="story-sounds-list">
+									{groupTracks.map(track => {
 							const uses = usage.get(track.nombre) ?? 0;
 							const size = soundSize(track);
 
@@ -480,6 +648,19 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 											onClick={() => embed(track)}
 										/>
 									)}
+									<select
+										aria-label={t('dialogs.storySounds.group')}
+										onChange={e =>
+											update(track.nombre, {grupo: e.target.value})
+										}
+										value={track.grupo}
+									>
+										{groups.map(option => (
+											<option key={option.nombre} value={option.nombre}>
+												{option.nombre}
+											</option>
+										))}
+									</select>
 									<IconButton
 										icon={<IconTrash />}
 										label={t('dialogs.storySounds.remove')}
@@ -512,7 +693,10 @@ export const StorySoundsDialog: React.FC<StorySoundsDialogProps> = props => {
 								</li>
 							);
 						})}
-					</ul>
+								</ul>
+							</section>
+						);
+					})
 				)}
 				{attachedSize > 0 && (
 					<p className="story-sounds-hint">

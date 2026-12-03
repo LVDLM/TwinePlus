@@ -31,6 +31,17 @@ export const soundEngineCode = `(function (S) {
 	var button = null;
 	var scheduled = false;
 	var T = S.textos || {};
+	var levels = {musica: 1, efectos: 1};
+	var panel = null;
+
+	try {
+		var saved = JSON.parse(window.localStorage.getItem('twine-sonido-volumen') || 'null');
+
+		if (saved) {
+			levels.musica = typeof saved.musica === 'number' ? saved.musica : 1;
+			levels.efectos = typeof saved.efectos === 'number' ? saved.efectos : 1;
+		}
+	} catch (e) {}
 
 	try {
 		muted = window.localStorage.getItem('twine-sonido-silencio') === '1';
@@ -45,8 +56,20 @@ export const soundEngineCode = `(function (S) {
 		return null;
 	}
 
+	function channelOf(track, fallback) {
+		var groups = S.grupos || [];
+
+		for (var i = 0; i < groups.length; i++) {
+			if (groups[i].nombre === track.grupo) {
+				return groups[i].canal === 'musica' ? 'musica' : 'efectos';
+			}
+		}
+
+		return fallback;
+	}
+
 	function volumeOf(rec) {
-		return muted ? 0 : Math.max(0, Math.min(1, rec.base * rec.nivel));
+		return muted ? 0 : Math.max(0, Math.min(1, rec.base * rec.nivel * levels[rec.canal]));
 	}
 
 	function apply(rec) {
@@ -102,6 +125,7 @@ export const soundEngineCode = `(function (S) {
 			name: name,
 			el: el,
 			base: typeof track.volumen === 'number' ? track.volumen : 1,
+			canal: channelOf(track, 'musica'),
 			nivel: 0,
 			timer: null,
 			saliendo: false
@@ -144,11 +168,85 @@ export const soundEngineCode = `(function (S) {
 			if (blocked) {
 				unlock();
 			} else {
-				S.alternarSilencio();
+				togglePanel();
 			}
 		};
 		document.body.appendChild(button);
 		updateButton();
+	}
+
+	function applyLevels() {
+		for (var name in recs) {
+			apply(recs[name]);
+		}
+
+		for (var i = 0; i < live.length; i++) {
+			live[i].el.volume = live[i].base * levels[live[i].canal];
+		}
+	}
+
+	function saveLevels() {
+		try {
+			window.localStorage.setItem('twine-sonido-volumen', JSON.stringify(levels));
+		} catch (e) {}
+	}
+
+	function muteText() {
+		return muted ? T.activarSilencio || 'Sonido desactivado' : T.silenciar || 'Silenciar';
+	}
+
+	function togglePanel() {
+		if (panel) {
+			panel.parentNode.removeChild(panel);
+			panel = null;
+			return;
+		}
+
+		panel = document.createElement('div');
+		panel.className = 'twine-sonido-panel';
+		panel.setAttribute(
+			'style',
+			'position:fixed;right:12px;bottom:56px;z-index:2147483000;padding:10px 12px;' +
+				'border:1px solid rgba(255,255,255,.4);border-radius:10px;' +
+				'background:rgba(20,20,20,.9);color:#fff;font:14px sans-serif;min-width:200px'
+		);
+
+		['musica', 'efectos'].forEach(function (channel) {
+			var label = document.createElement('label');
+			var input = document.createElement('input');
+
+			label.setAttribute('style', 'display:block;margin-bottom:8px');
+			label.appendChild(document.createTextNode(T[channel] || channel));
+			input.type = 'range';
+			input.min = '0';
+			input.max = '1';
+			input.step = '0.05';
+			input.value = String(levels[channel]);
+			input.setAttribute('style', 'display:block;width:100%');
+			input.oninput = function () {
+				levels[channel] = parseFloat(input.value);
+				applyLevels();
+				saveLevels();
+			};
+			label.appendChild(input);
+			panel.appendChild(label);
+		});
+
+		var mute = document.createElement('button');
+
+		mute.type = 'button';
+		mute.setAttribute(
+			'style',
+			'width:100%;padding:4px;border:1px solid rgba(255,255,255,.4);border-radius:6px;' +
+				'background:transparent;color:#fff;cursor:pointer;font:inherit'
+		);
+		mute.textContent = muteText();
+		mute.onclick = function () {
+			S.alternarSilencio();
+			mute.textContent = muteText();
+		};
+		panel.appendChild(mute);
+		document.body.appendChild(panel);
 	}
 
 	function startMusic(name) {
@@ -216,11 +314,16 @@ export const soundEngineCode = `(function (S) {
 
 		var el = new Audio();
 		var done = false;
+		var item = {
+			el: el,
+			base: typeof track.volumen === 'number' ? track.volumen : 1,
+			canal: channelOf(track, 'efectos')
+		};
 
 		el.src = track.url;
-		el.volume = typeof track.volumen === 'number' ? track.volumen : 1;
+		el.volume = item.base * levels[item.canal];
 		el.muted = muted;
-		live.push({el: el, base: el.volume});
+		live.push(item);
 		effects++;
 		duck();
 
@@ -327,12 +430,22 @@ export const soundEngineCode = `(function (S) {
 		updateButton();
 	};
 
+	S.volumen = function (channel, value) {
+		if (channel === 'musica' || channel === 'efectos') {
+			levels[channel] = Math.max(0, Math.min(1, value));
+			applyLevels();
+			saveLevels();
+		}
+	};
+
 	S.estado = function () {
 		var playing = [];
+		var volumes = {};
 
 		for (var name in recs) {
 			if (!recs[name].el.paused) {
 				playing.push(name);
+				volumes[name] = recs[name].el.volume;
 			}
 		}
 
@@ -342,7 +455,9 @@ export const soundEngineCode = `(function (S) {
 			efectos: effects,
 			silencio: muted,
 			bloqueado: blocked,
-			sonando: playing
+			volumen: {musica: levels.musica, efectos: levels.efectos},
+			sonando: playing,
+			niveles: volumes
 		};
 	};
 

@@ -512,7 +512,9 @@
 			"texts": {
 				"activar": "Enable sound",
 				"silenciar": "Mute",
-				"activarSilencio": "Sound off"
+				"activarSilencio": "Sound off",
+				"musica": "Music",
+				"efectos": "Effects"
 			},
 			"nameTaken": "That name is empty or already used by another track.",
 			"filter": "Sound type",
@@ -521,7 +523,14 @@
 			"highlightTrack": "Highlight passages",
 			"clearHighlight": "Clear highlight",
 			"highlighted": "{{count}} passage highlighted on the map",
-			"highlighted_plural": "{{count}} passages highlighted on the map"
+			"highlighted_plural": "{{count}} passages highlighted on the map",
+			"group": "Group",
+			"addGroup": "Create group",
+			"groupPrompt": "Group name (for example, Dialogue)",
+			"groupTaken": "That name is empty or already used by another group.",
+			"addTo": "Add new tracks to:",
+			"channel": "Volume with:",
+			"removeGroup": "Remove group (its tracks move to the default group)"
 		}
 	},
 	"electron": {

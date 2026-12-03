@@ -92,3 +92,34 @@
 	max-width: 14em;
 	padding: 2px 4px;
 }
+
+.story-sounds-group-title {
+	align-items: center;
+	border-bottom: 2px solid var(--gray);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: 100%;
+	gap: var(--grid-size);
+	margin: calc(var(--grid-size) * 2) 0 0;
+	padding-bottom: 4px;
+}
+
+.story-sounds-group-title > span {
+	flex: 1;
+}
+
+.story-sounds-group-channel,
+.story-sounds-target {
+	align-items: center;
+	display: flex;
+	font-size: 90%;
+	gap: 6px;
+}
+
+.story-sounds-group-channel select,
+.story-sounds-target select,
+.story-sounds-track select {
+	font: inherit;
+	max-width: 12em;
+	padding: 2px 4px;
+}

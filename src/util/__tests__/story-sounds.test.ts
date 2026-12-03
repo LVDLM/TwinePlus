@@ -1,5 +1,6 @@
 import {
 	findSoundMarkers,
+	parseSoundGroups,
 	parseSounds,
 	passagesWithSound,
 	renameSoundInText,
@@ -150,5 +151,41 @@ describe('finding passages with sound', () => {
 		expect(passagesWithSound(story, {track: 'B'})).toEqual(['2']);
 		expect(passagesWithSound(story, {role: 'fondo'})).toEqual(['1']);
 		expect(passagesWithSound(story, {role: 'evento'})).toEqual([]);
+	});
+});
+
+describe('sound groups', () => {
+	const groups = [
+		{nombre: 'Música', canal: 'musica' as const, fijo: true},
+		{nombre: 'Efectos', canal: 'efectos' as const, fijo: true},
+		{nombre: 'Diálogos', canal: 'efectos' as const}
+	];
+	const grouped = [
+		{...tracks[0], grupo: 'Música'},
+		{...tracks[1], grupo: 'Diálogos'}
+	];
+
+	it('stores groups with the tracks and reads them back', () => {
+		const script = scriptWithSounds('', grouped, undefined, groups);
+
+		expect(parseSounds(script)).toEqual(grouped);
+		expect(parseSoundGroups(script)).toEqual(groups);
+		expect(() => new Function(script)).not.toThrow();
+	});
+
+	it('reads scripts from before groups existed', () => {
+		const script = scriptWithSounds('', tracks);
+
+		expect(parseSounds(script).every(track => track.grupo === undefined)).toBe(
+			true
+		);
+		expect(parseSoundGroups('var x;')).toEqual([]);
+	});
+
+	it('keeps groups made by the author even without tracks', () => {
+		const script = scriptWithSounds('', [], undefined, groups);
+
+		expect(parseSoundGroups(script)).toEqual(groups);
+		expect(scriptWithSounds(script, [], undefined, groups.slice(0, 2))).toBe('');
 	});
 });

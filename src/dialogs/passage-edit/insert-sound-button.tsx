@@ -12,7 +12,12 @@ import {CardContent} from '../../components/container/card';
 import {CardButton} from '../../components/control/card-button';
 import {IconButton} from '../../components/control/icon-button';
 import {Story} from '../../store/stories';
-import {SoundRole, soundRoles, storySounds} from '../../util/story-sounds';
+import {
+	SoundRole,
+	soundRoles,
+	storySoundGroups,
+	storySounds
+} from '../../util/story-sounds';
 import './insert-sound-button.css';
 
 export interface InsertSoundButtonProps {
@@ -30,6 +35,7 @@ export const InsertSoundButton: React.FC<InsertSoundButtonProps> = props => {
 	const [fade, setFade] = React.useState(1);
 	const {t} = useTranslation();
 	const tracks = React.useMemo(() => storySounds(story), [story.script]);
+	const groups = React.useMemo(() => storySoundGroups(story), [story.script]);
 	const [listening, setListening] = React.useState(false);
 	const audioRef = React.useRef<HTMLAudioElement>();
 	const needsTrack = role !== 'parar';
@@ -124,11 +130,31 @@ export const InsertSoundButton: React.FC<InsertSoundButtonProps> = props => {
 											}}
 											value={chosen}
 										>
-											{tracks.map(item => (
-												<option key={item.nombre} value={item.nombre}>
-													{item.nombre}
-												</option>
-											))}
+											{groups
+												.filter(group =>
+													tracks.some(item => item.grupo === group.nombre)
+												)
+												.map(group => (
+													<optgroup key={group.nombre} label={group.nombre}>
+														{tracks
+															.filter(item => item.grupo === group.nombre)
+															.map(item => (
+																<option key={item.nombre} value={item.nombre}>
+																	{item.nombre}
+																</option>
+															))}
+													</optgroup>
+												))}
+											{tracks
+												.filter(
+													item =>
+														!groups.some(group => group.nombre === item.grupo)
+												)
+												.map(item => (
+													<option key={item.nombre} value={item.nombre}>
+														{item.nombre}
+													</option>
+												))}
 										</select>
 									</label>
 									<IconButton

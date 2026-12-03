@@ -520,7 +520,9 @@
 			"texts": {
 				"activar": "Activar sonido",
 				"silenciar": "Silenciar",
-				"activarSilencio": "Sonido desactivado"
+				"activarSilencio": "Sonido desactivado",
+				"musica": "Música",
+				"efectos": "Efectos"
 			},
 			"nameTaken": "Ese nombre está vacío o ya lo usa otra pista.",
 			"filter": "Tipo de sonido",
@@ -529,7 +531,14 @@
 			"highlightTrack": "Resaltar pasajes",
 			"clearHighlight": "Quitar resaltado",
 			"highlighted": "{{count}} pasaje resaltado en el mapa",
-			"highlighted_plural": "{{count}} pasajes resaltados en el mapa"
+			"highlighted_plural": "{{count}} pasajes resaltados en el mapa",
+			"group": "Grupo",
+			"addGroup": "Crear grupo",
+			"groupPrompt": "Nombre del grupo (por ejemplo, Diálogos)",
+			"groupTaken": "Ese nombre está vacío o ya lo usa otro grupo.",
+			"addTo": "Añadir nuevas pistas a:",
+			"channel": "Volumen con:",
+			"removeGroup": "Quitar grupo (sus pistas pasan al grupo de serie)"
 		}
 	},
 	"electron": {
