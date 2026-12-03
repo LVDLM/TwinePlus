@@ -270,6 +270,41 @@
 					"noTracks": "Aún no tienes pistas.",
 					"openLibrary": "Abrir sonidos de la historia",
 					"remove": "Quitar este sonido"
+				},
+				"item": {
+					"label": "Objeto",
+					"insertItem": "Insertar objeto o condición",
+					"action": "Qué quieres hacer",
+					"item": "Objeto",
+					"mode": "Si no se cumple",
+					"noItems": "Aún no hay objetos. Créalos en la biblioteca.",
+					"openLibrary": "Abrir biblioteca de objetos…",
+					"placeholder": "texto que depende del objeto",
+					"remove": "Quitar",
+					"choices": {
+						"dar": "El lector obtiene el objeto",
+						"quitar": "El lector pierde el objeto",
+						"requiere": "Mostrar solo si lo tiene",
+						"excluye": "Mostrar solo si NO lo tiene"
+					},
+					"hints": {
+						"dar": "Se añade a la mochila al llegar a este pasaje (una sola vez).",
+						"quitar": "Se retira de la mochila al llegar a este pasaje.",
+						"requiere": "Envuelve el texto o enlace seleccionado: solo se ve si el lector tiene el objeto.",
+						"excluye": "Envuelve el texto o enlace seleccionado: se oculta si el lector tiene el objeto."
+					},
+					"modes": {
+						"ocultar": "Ocultar",
+						"gris": "Mostrar apagado"
+					},
+					"chips": {
+						"dar": "Obtiene",
+						"quitar": "Pierde",
+						"requiere": "Solo si tiene",
+						"excluye": "Solo si NO tiene",
+						"fin": "Fin de la condición",
+						"inicio": "Inicio de partida"
+					}
 				}
 			}
 		},
@@ -539,6 +574,61 @@
 			"addTo": "Añadir nuevas pistas a:",
 			"channel": "Volumen con:",
 			"removeGroup": "Quitar grupo (sus pistas pasan al grupo de serie)"
+		},
+		"storyItems": {
+			"title": "Objetos y mapas de la historia",
+			"intro": "Define los objetos y mapas que el lector puede conseguir. Después, en cada pasaje, usa el botón «Objeto» para decidir cuándo los obtiene o los pierde, y qué opciones solo ve si los tiene.",
+			"support": {
+				"compatible": "Formato {{format}}: los objetos funcionan.",
+				"untested": "Formato {{format}}: los objetos no se han probado con este formato y pueden no funcionar.",
+				"incompatible": "Formato {{format}}: no admite objetos. Cambia a Harlowe 3, SugarCube 2, Chapbook 2 o Snowman 2."
+			},
+			"empty": "Todavía no hay objetos ni mapas.",
+			"addItem": "Nuevo objeto",
+			"addMap": "Nuevo mapa",
+			"addGroup": "Crear grupo",
+			"itemPrompt": "Nombre del objeto (por ejemplo, Llave oxidada)",
+			"mapPrompt": "Nombre del mapa (por ejemplo, Mapa de la cueva)",
+			"groupPrompt": "Nombre del grupo (por ejemplo, Pociones)",
+			"addTo": "Añadir a:",
+			"nameTaken": "Ese nombre está vacío o ya lo usa otro objeto.",
+			"groupTaken": "Ese nombre está vacío o ya lo usa otro grupo.",
+			"kind": "Tipo",
+			"kinds": {
+				"objeto": "Objeto",
+				"mapa": "Mapa"
+			},
+			"group": "Grupo",
+			"description": "Descripción (la ve el lector en su mochila)",
+			"attachImage": "Adjuntar imagen",
+			"linkImage": "Enlazar imagen",
+			"imagePrompt": "Dirección de la imagen",
+			"badUrl": "Escribe una dirección que empiece por http:// o https://",
+			"removeImage": "Quitar imagen",
+			"notImage": "Eso no es una imagen.",
+			"remove": "Quitar",
+			"removeGroup": "Quitar grupo (sus objetos pasan al primero)",
+			"highlightAll": "Resaltar pasajes con objetos",
+			"highlightItem": "Resaltar pasajes",
+			"clearHighlight": "Quitar resaltado",
+			"highlighted": "{{count}} pasaje resaltado en el mapa",
+			"highlighted_plural": "{{count}} pasajes resaltados en el mapa",
+			"usedIn": "Usado en {{count}} pasaje",
+			"usedIn_plural": "Usado en {{count}} pasajes",
+			"unused": "Sin usar",
+			"startNote": "El inventario del lector se vacía al llegar al pasaje inicial de la historia; no enlaces de vuelta a él durante el juego.",
+			"texts": {
+				"mochila": "Mochila",
+				"vacia": "Aún no llevas nada.",
+				"obtenido": "Has obtenido",
+				"perdido": "Has perdido",
+				"necesitas": "Necesitas",
+				"cerrar": "Cerrar",
+				"mapa": "Mapa",
+				"equipo": "Equipo",
+				"armas": "Armas",
+				"tesoros": "Tesoros"
+			}
 		}
 	},
 	"electron": {
@@ -601,7 +691,8 @@
 				"stylesheet": "Hoja de estilos",
 				"testFromHere": "Probar desde aquí",
 				"templates": "Plantillas",
-				"sounds": "Sonidos"
+				"sounds": "Sonidos",
+				"items": "Objetos"
 			},
 			"topBar": {
 				"editJavaScript": "Editar JavaScript de la historia",

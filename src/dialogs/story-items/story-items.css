@@ -1,0 +1,125 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.story-items-content {
+	overflow-y: auto;
+	padding: 0 var(--grid-size) var(--grid-size);
+}
+
+.story-items-support {
+	border-radius: var(--corner-round);
+	padding: calc(var(--grid-size) / 2) var(--grid-size);
+}
+
+.story-items-support.compatible {
+	background: var(--faint-gray);
+}
+
+.story-items-support.untested,
+.story-items-support.incompatible {
+	background: var(--faint-yellow, var(--faint-gray));
+}
+
+.story-items-file {
+	display: none;
+}
+
+.story-items-target {
+	align-items: center;
+	display: flex;
+	font-size: 90%;
+	gap: 6px;
+	margin: var(--grid-size) 0;
+}
+
+.story-items-target select,
+.story-items-item select {
+	font: inherit;
+	max-width: 12em;
+	padding: 2px 4px;
+}
+
+.story-items-warning {
+	color: var(--dark-red);
+	font-size: 85%;
+}
+
+.story-items-hint {
+	color: var(--dark-gray);
+	font-size: 85%;
+}
+
+.story-items-find {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--grid-size);
+	margin: var(--grid-size) 0;
+}
+
+.story-items-group-title {
+	align-items: center;
+	border-bottom: 2px solid var(--gray);
+	cursor: pointer;
+	display: flex;
+	gap: var(--grid-size);
+	list-style: none;
+	margin: calc(var(--grid-size) * 2) 0 0;
+	padding-bottom: 4px;
+}
+
+.story-items-group-title::-webkit-details-marker {
+	display: none;
+}
+
+.story-items-group-title::before {
+	content: '▸';
+	width: 1em;
+}
+
+.story-items-group[open] > .story-items-group-title::before {
+	content: '▾';
+}
+
+.story-items-group-title > span {
+	flex: 1;
+	font-weight: bold;
+}
+
+.story-items-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.story-items-item {
+	border-bottom: 1px solid var(--faint-gray);
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: var(--grid-size) 0;
+}
+
+.story-items-item textarea {
+	font: inherit;
+	resize: vertical;
+	width: 100%;
+}
+
+.story-items-row {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--grid-size);
+}
+
+.story-items-row .story-sounds-name {
+	flex: 1 1 10em;
+}
+
+.story-items-thumb {
+	border-radius: var(--corner-round);
+	height: 40px;
+	object-fit: cover;
+	width: 40px;
+}

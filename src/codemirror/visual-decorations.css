@@ -238,3 +238,29 @@
 .visual-sound-remove {
 	flex: none;
 }
+
+.visual-item-dar {
+	background: #e8f6ea;
+	border-color: #9dd3a5;
+	color: #1d6a2b;
+}
+
+.visual-item-quitar {
+	background: #fde8e8;
+	border-color: #e89d9d;
+	color: #8a1d1d;
+}
+
+.visual-item-requiere,
+.visual-item-excluye,
+.visual-item-fin {
+	background: #fff6d8;
+	border-color: #e3cf7a;
+	color: #6a5a10;
+}
+
+.visual-item-inicio {
+	background: #f1f1f1;
+	border-color: #bbb;
+	color: #555;
+}

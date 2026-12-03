@@ -267,6 +267,41 @@
 					"noTracks": "You have no tracks yet.",
 					"openLibrary": "Open story sounds",
 					"remove": "Remove this sound"
+				},
+				"item": {
+					"label": "Item",
+					"insertItem": "Insert item or condition",
+					"action": "What to do",
+					"item": "Item",
+					"mode": "If not met",
+					"noItems": "No items yet. Create them in the library.",
+					"openLibrary": "Open item library…",
+					"placeholder": "text that depends on the item",
+					"remove": "Remove",
+					"choices": {
+						"dar": "Reader obtains the item",
+						"quitar": "Reader loses the item",
+						"requiere": "Show only if they have it",
+						"excluye": "Show only if they DON'T have it"
+					},
+					"hints": {
+						"dar": "Added to the backpack when reaching this passage (only once).",
+						"quitar": "Removed from the backpack when reaching this passage.",
+						"requiere": "Wraps the selected text or link: only visible if the reader has the item.",
+						"excluye": "Wraps the selected text or link: hidden if the reader has the item."
+					},
+					"modes": {
+						"ocultar": "Hide",
+						"gris": "Show dimmed"
+					},
+					"chips": {
+						"dar": "Gets",
+						"quitar": "Loses",
+						"requiere": "Only if has",
+						"excluye": "Only if NOT has",
+						"fin": "End of condition",
+						"inicio": "Game start"
+					}
 				}
 			}
 		},
@@ -531,6 +566,61 @@
 			"addTo": "Add new tracks to:",
 			"channel": "Volume with:",
 			"removeGroup": "Remove group (its tracks move to the default group)"
+		},
+		"storyItems": {
+			"title": "Story items and maps",
+			"intro": "Define the items and maps the reader can get. Then, in each passage, use the “Item” button to decide when they are obtained or lost, and which options are only shown to a reader who has them.",
+			"support": {
+				"compatible": "{{format}} format: items work.",
+				"untested": "{{format}} format: items haven't been tested with it and may not work.",
+				"incompatible": "{{format}} format: it doesn't support items. Switch to Harlowe 3, SugarCube 2, Chapbook 2 or Snowman 2."
+			},
+			"empty": "There are no items or maps yet.",
+			"addItem": "New item",
+			"addMap": "New map",
+			"addGroup": "Create group",
+			"itemPrompt": "Item name (for example, Rusty key)",
+			"mapPrompt": "Map name (for example, Cave map)",
+			"groupPrompt": "Group name (for example, Potions)",
+			"addTo": "Add to:",
+			"nameTaken": "That name is empty or already used by another item.",
+			"groupTaken": "That name is empty or already used by another group.",
+			"kind": "Type",
+			"kinds": {
+				"objeto": "Item",
+				"mapa": "Map"
+			},
+			"group": "Group",
+			"description": "Description (the reader sees it in their backpack)",
+			"attachImage": "Attach image",
+			"linkImage": "Link image",
+			"imagePrompt": "Image address",
+			"badUrl": "Enter an address starting with http:// or https://",
+			"removeImage": "Remove image",
+			"notImage": "That isn't an image.",
+			"remove": "Remove",
+			"removeGroup": "Remove group (its items move to the first one)",
+			"highlightAll": "Highlight passages with items",
+			"highlightItem": "Highlight passages",
+			"clearHighlight": "Clear highlight",
+			"highlighted": "{{count}} passage highlighted on the map",
+			"highlighted_plural": "{{count}} passages highlighted on the map",
+			"usedIn": "Used in {{count}} passage",
+			"usedIn_plural": "Used in {{count}} passages",
+			"unused": "Unused",
+			"startNote": "The reader's items are emptied on reaching the story's start passage; don't link back to it during the game.",
+			"texts": {
+				"mochila": "Backpack",
+				"vacia": "You carry nothing yet.",
+				"obtenido": "You got",
+				"perdido": "You lost",
+				"necesitas": "You need",
+				"cerrar": "Close",
+				"mapa": "Map",
+				"equipo": "Gear",
+				"armas": "Weapons",
+				"tesoros": "Treasure"
+			}
 		}
 	},
 	"electron": {
@@ -593,7 +683,8 @@
 				"stylesheet": "Stylesheet",
 				"testFromHere": "Test From Here",
 				"templates": "Templates",
-				"sounds": "Sounds"
+				"sounds": "Sounds",
+				"items": "Items"
 			},
 			"topBar": {
 				"editJavaScript": "Edit Story JavaScript",

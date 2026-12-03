@@ -25,6 +25,11 @@ export interface VisualDecorationOptions {
 	soundExists?: (track: string) => boolean;
 	/** Tooltip of the button that removes a sound from the passage. */
 	soundRemoveLabel?: string;
+	/** Text of the chips for items: kind is dar, quitar, requiere, excluye, fin or inicio. */
+	itemLabel?: (kind: string, item: string) => string;
+	/** Whether an item exists in the story's library; missing ones are flagged. */
+	itemExists?: (item: string) => boolean;
+	itemRemoveLabel?: string;
 }
 
 interface VisualState {
@@ -219,6 +224,87 @@ function soundWidget(
 	return el;
 }
 
+const itemSymbols: Record<string, string> = {
+	dar: '🎁',
+	quitar: '🚫',
+	requiere: '🔑',
+	excluye: '🔒',
+	inicio: '🏁'
+};
+
+function itemWidget(
+	editor: CodeMirror.Editor,
+	token: VisualToken,
+	options: VisualDecorationOptions
+) {
+	const el = document.createElement('span');
+	const kind =
+		token.type === 'gamestart'
+			? 'inicio'
+			: token.type === 'itemgateend'
+				? 'fin'
+				: token.text ?? '';
+	const item = token.target ?? '';
+	const missing =
+		kind !== 'inicio' && kind !== 'fin' && options.itemExists?.(item) === false;
+	const closing = token.type === 'itemgateend';
+	const label = closing
+		? '◂'
+		: `${missing ? '⚠' : itemSymbols[kind]} ${options.itemLabel?.(kind, item) ?? `${kind} ${item}`}${token.level ? ' ·' : ''}`;
+	const text = document.createElement('span');
+
+	el.className = `visual-sound visual-item visual-item-${kind}${missing ? ' visual-sound-missing' : ''}`;
+	text.textContent = label;
+	el.title = options.itemLabel?.(kind, item) ?? label;
+	el.append(text);
+
+	if (token.type !== 'gamestart') {
+		const remove = document.createElement('span');
+
+		remove.className = 'visual-sound-remove';
+		remove.textContent = '×';
+		remove.title = options.itemRemoveLabel ?? '×';
+		remove.setAttribute('role', 'button');
+		remove.addEventListener('mousedown', event => {
+			event.preventDefault();
+			event.stopPropagation();
+
+			const doc = editor.getDoc();
+			const value = doc.getValue();
+
+			// Remove the tags but keep what they wrap. Remove the later range
+			// first so the earlier one keeps its place.
+
+			const ranges: [number, number][] = [[token.from, token.to]];
+
+			if (token.partner) {
+				ranges.push(token.partner);
+			}
+
+			ranges.sort((a, b) => b[0] - a[0]);
+			editor.operation(() => {
+				for (const [start, to] of ranges) {
+					let from = start;
+
+					if (
+						!token.partner &&
+						value[from - 1] === '\n' &&
+						(to >= value.length || value[to] === '\n')
+					) {
+						from -= 1;
+					}
+
+					doc.replaceRange('', doc.posFromIndex(from), doc.posFromIndex(to));
+				}
+			});
+			editor.focus();
+		});
+		el.append(remove);
+	}
+
+	return el;
+}
+
 function hiddenWidget() {
 	const el = document.createElement('span');
 
@@ -246,6 +332,7 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 		for (const token of state.tokens) {
 			const revealed =
 				token.type !== 'sound' &&
+				!['item', 'itemgate', 'itemgateend', 'gamestart'].includes(token.type) &&
 				revealableTypes(token.type) &&
 				isRevealed(token, selections, editor);
 			const mark = (
@@ -323,6 +410,17 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 					// × button or with Backspace and Delete.
 					mark(token.from, token.to, {
 						replacedWith: soundWidget(editor, token, state.options),
+						atomic: true,
+						handleMouseEvents: false
+					});
+					break;
+
+				case 'item':
+				case 'itemgate':
+				case 'itemgateend':
+				case 'gamestart':
+					mark(token.from, token.to, {
+						replacedWith: itemWidget(editor, token, state.options),
 						atomic: true,
 						handleMouseEvents: false
 					});

@@ -25,6 +25,7 @@ import {toggleWrap} from '../../codemirror/visual-commands';
 import {storyTemplates, templateForPassage} from '../../util/story-templates';
 import {dialectSyntax} from '../../util/visual-markup';
 import {storySounds} from '../../util/story-sounds';
+import {storyItems} from '../../util/story-items';
 
 export interface PassageEditContentsProps {
 	disabled?: boolean;
@@ -83,6 +84,11 @@ export const PassageEditContents: React.FC<
 		[story.script]
 	);
 
+	const itemNames = React.useMemo(
+		() => storyItems(story).map(item => item.nombre).join('\n'),
+		[story.script]
+	);
+
 	React.useEffect(() => {
 		if (!cmEditor) {
 			return;
@@ -98,12 +104,18 @@ export const PassageEditContents: React.FC<
 						: `${t(`dialogs.passageEdit.visual.sound.roles.${role}`)}: ${track}`,
 				soundRemoveLabel: t('dialogs.passageEdit.visual.sound.remove'),
 				soundExists: track => soundNames.split('\n').includes(track),
+				itemLabel: (kind, item) =>
+					kind === 'inicio' || kind === 'fin'
+						? t(`dialogs.passageEdit.visual.item.chips.${kind}`)
+						: `${t(`dialogs.passageEdit.visual.item.chips.${kind}`)}: ${item}`,
+				itemRemoveLabel: t('dialogs.passageEdit.visual.item.remove'),
+				itemExists: item => itemNames.split('\n').includes(item),
 				resolveImageSrc: src => displayableImageSrc(storyRef.current, src)
 			});
 		} else {
 			disableVisualDecorations(cmEditor);
 		}
-	}, [cmEditor, dialect, imageKey, soundNames, t, visual]);
+	}, [cmEditor, dialect, imageKey, itemNames, soundNames, t, visual]);
 
 	React.useEffect(() => {
 		if (!cmEditor || !visual) {

@@ -1,3 +1,4 @@
+import {findItemGates, findItemMarkers} from './story-items';
 /*
 Tokenizer used by the visual passage editor. It never changes passage text: it
 only finds ranges (macros, links, images, emphasis, headings...) so that the
@@ -17,6 +18,10 @@ export type VisualTokenType =
 	| 'link'
 	| 'macro'
 	| 'sound'
+	| 'item'
+	| 'itemgate'
+	| 'itemgateend'
+	| 'gamestart'
 	| 'strike'
 	| 'underline'
 	| 'variable';
@@ -35,6 +40,8 @@ export interface VisualToken {
 	target?: string;
 	src?: string;
 	alt?: string;
+	/** For the tags of content that depends on an item: the other tag. */
+	partner?: [number, number];
 }
 
 /**
@@ -236,6 +243,63 @@ export function tokenizeVisualMarkup(
 			target: attribute(match[0], 'data-pista') ?? ''
 		});
 		protect(match.index, match.index + match[0].length);
+	}
+
+	// Items: markers that give or take an item, content that depends on an
+	// item, and the start of the game.
+
+	for (const marker of findItemMarkers(text)) {
+		if (isProtected(marker.from)) {
+			continue;
+		}
+
+		tokens.push({
+			type: 'item',
+			from: marker.from,
+			to: marker.to,
+			text: marker.action,
+			target: marker.item
+		});
+		protect(marker.from, marker.to);
+	}
+
+	for (const gate of findItemGates(text)) {
+		if (isProtected(gate.openFrom)) {
+			continue;
+		}
+
+		tokens.push(
+			{
+				type: 'itemgate',
+				from: gate.openFrom,
+				to: gate.openTo,
+				text: gate.gate,
+				target: gate.item,
+				level: gate.gray ? 1 : 0,
+				partner: [gate.closeFrom, gate.closeTo]
+			},
+			{
+				type: 'itemgateend',
+				from: gate.closeFrom,
+				to: gate.closeTo,
+				text: gate.gate,
+				target: gate.item,
+				partner: [gate.openFrom, gate.openTo]
+			}
+		);
+	}
+
+	const startRegexp = /<span\b[^>]*\bdata-juego\s*=\s*"inicio"[^>]*>\s*<\/span>/gi;
+
+	while ((match = startRegexp.exec(text))) {
+		if (!isProtected(match.index)) {
+			tokens.push({
+				type: 'gamestart',
+				from: match.index,
+				to: match.index + match[0].length
+			});
+			protect(match.index, match.index + match[0].length);
+		}
 	}
 
 	// Images: <img ...> and SugarCube's [img[...]].

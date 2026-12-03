@@ -15,6 +15,7 @@ import {StoryEditToolbar} from './toolbar';
 import {useInitialPassageCreation} from './use-initial-passage-creation';
 import {usePassageChangeHandlers} from './use-passage-change-handlers';
 import {useSoundEngineUpdate} from './use-sound-engine-update';
+import {useItemsUpdate} from './use-items-update';
 import {useViewCenter} from './use-view-center';
 import {useZoomShortcuts} from './use-zoom-shortcuts';
 import {useZoomTransition} from './use-zoom-transition';
@@ -40,6 +41,7 @@ export const InnerStoryEditRoute: React.FC = () => {
 	useZoomShortcuts(story);
 	useInitialPassageCreation(story, getCenter);
 	useSoundEngineUpdate(story);
+	useItemsUpdate(story);
 
 	return (
 		<div className="story-edit-route">

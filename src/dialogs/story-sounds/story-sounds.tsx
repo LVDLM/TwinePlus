@@ -65,7 +65,7 @@ function megabytes(size: number, locale: string) {
 }
 
 /** A name that is edited freely and applied when leaving the field. */
-const TrackName: React.FC<{
+export const TrackName: React.FC<{
 	name: string;
 	onRename: (name: string) => boolean;
 }> = ({name, onRename}) => {

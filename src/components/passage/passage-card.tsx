@@ -15,6 +15,7 @@ import {
 	soundRoleSymbols,
 	textWithSoundSymbols
 } from '../../util/story-sounds';
+import {itemUses, itemUseSymbols, textWithItemSymbols} from '../../util/story-items';
 import {isImagePassage} from '../../util/story-images';
 
 export interface PassageCardProps {
@@ -80,6 +81,26 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 				.join('\n')
 		};
 	}, [imagePassage, passage.text, t]);
+	const items = React.useMemo(() => {
+		if (imagePassage) {
+			return undefined;
+		}
+
+		const uses = itemUses(passage.text);
+
+		if (uses.length === 0) {
+			return undefined;
+		}
+
+		return {
+			symbols: Array.from(new Set(uses.map(([use]) => itemUseSymbols[use]))).join(''),
+			title: uses
+				.map(([use, name]) =>
+					`${t(`dialogs.passageEdit.visual.item.chips.${use}`)}: ${name}`
+				)
+				.join('\n')
+		};
+	}, [imagePassage, passage.text, t]);
 	const excerpt = React.useMemo(() => {
 		// Embedded images show a thumbnail instead of their encoded data.
 
@@ -92,7 +113,10 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 		}
 
 		if (passage.text.length > 0) {
-			return textWithSoundSymbols(passage.text, '').substring(0, excerptLength);
+			return textWithItemSymbols(textWithSoundSymbols(passage.text, ''), '').substring(
+				0,
+				excerptLength
+			);
 		}
 
 		return (
@@ -166,6 +190,11 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 					{sounds && (
 						<span className="passage-card-sounds" title={sounds.title}>
 							{sounds.symbols}
+						</span>
+					)}
+					{items && (
+						<span className="passage-card-items" title={items.title}>
+							{items.symbols}
 						</span>
 					)}
 					{tagDisplay === 'name' && <TagBadges tagColors={tagColors} tags={passage.tags} />}

@@ -35,6 +35,13 @@ import {InsertImageButton} from './insert-image-button';
 import {InsertSoundButton} from './insert-sound-button';
 import {findSoundMarkers, soundMarker, SoundRole} from '../../util/story-sounds';
 import {StorySoundsDialog} from '../story-sounds';
+import {StoryItemsDialog} from '../story-items';
+import {InsertItemButton, InsertItemChoice} from './insert-item-button';
+import {
+	itemGateClose,
+	itemGateOpen,
+	itemMarker
+} from '../../util/story-items';
 import {updatePassage} from '../../store/stories';
 import {
 	StoryTemplate,
@@ -173,6 +180,36 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 		});
 	}
 
+	function insertItem(choice: InsertItemChoice, item: string, gray: boolean) {
+		run(editor => {
+			const doc = editor.getDoc();
+
+			if (choice === 'dar' || choice === 'quitar') {
+				doc.replaceSelection(itemMarker(choice, item), 'end');
+				return;
+			}
+
+			// Content that depends on an item wraps the selection, or a
+			// placeholder the author can then replace.
+
+			const selected = doc.getSelection() || t('dialogs.passageEdit.visual.item.placeholder');
+			const open = itemGateOpen(choice, item, gray);
+			const from = doc.getCursor('from');
+			const start = doc.indexFromPos(from) + open.length;
+
+			doc.replaceSelection(open + selected + itemGateClose, 'end');
+			doc.setSelection(doc.posFromIndex(start), doc.posFromIndex(start + selected.length));
+		});
+	}
+
+	function openItems() {
+		dialogsDispatch({
+			type: 'addDialog',
+			component: StoryItemsDialog,
+			props: {storyId: story.id}
+		});
+	}
+
 	function openSounds() {
 		dialogsDispatch({
 			type: 'addDialog',
@@ -281,6 +318,12 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 					disabled={disabled}
 					onInsert={insertSound}
 					onOpenLibrary={openSounds}
+					story={story}
+				/>
+				<InsertItemButton
+					disabled={disabled}
+					onInsert={insertItem}
+					onOpenLibrary={openItems}
 					story={story}
 				/>
 			</ButtonBar>
