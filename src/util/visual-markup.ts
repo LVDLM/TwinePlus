@@ -1,4 +1,5 @@
 import {findItemGates, findItemMarkers} from './story-items';
+import {findSheetBlocks, findSheetMarkers} from './story-sheet';
 /*
 Tokenizer used by the visual passage editor. It never changes passage text: it
 only finds ranges (macros, links, images, emphasis, headings...) so that the
@@ -22,6 +23,9 @@ export type VisualTokenType =
 	| 'itemgate'
 	| 'itemgateend'
 	| 'gamestart'
+	| 'sheet'
+	| 'sheetopen'
+	| 'sheetclose'
 	| 'strike'
 	| 'underline'
 	| 'variable';
@@ -285,6 +289,47 @@ export function tokenizeVisualMarkup(
 				text: gate.gate,
 				target: gate.item,
 				partner: [gate.openFrom, gate.openTo]
+			}
+		);
+	}
+
+	for (const marker of findSheetMarkers(text)) {
+		if (isProtected(marker.from)) {
+			continue;
+		}
+
+		tokens.push({
+			type: 'sheet',
+			from: marker.from,
+			to: marker.to,
+			text: marker.kind,
+			target: marker.kind === 'dados' ? marker.value : marker.attribute,
+			alt: marker.kind === 'cambiar' ? marker.value : undefined
+		});
+		protect(marker.from, marker.to);
+	}
+
+	for (const block of findSheetBlocks(text)) {
+		if (isProtected(block.openFrom)) {
+			continue;
+		}
+
+		tokens.push(
+			{
+				type: 'sheetopen',
+				from: block.openFrom,
+				to: block.openTo,
+				text: block.kind,
+				target: block.attribute,
+				partner: [block.closeFrom, block.closeTo]
+			},
+			{
+				type: 'sheetclose',
+				from: block.closeFrom,
+				to: block.closeTo,
+				text: block.kind,
+				target: block.attribute,
+				partner: [block.openFrom, block.openTo]
 			}
 		);
 	}

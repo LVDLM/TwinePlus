@@ -12,6 +12,8 @@ Markers in passages:
   of hiding it.
 - data-juego="inicio": the start of the story; empties the reader's items.
 
+Markers inside content that is hidden don't take effect until it is shown.
+
 The reader's items are kept in the session storage, so they survive a reload
 but not a new visit. Maps open as an image from the backpack.
 */
@@ -344,19 +346,48 @@ export const itemsEngineCode = `(function (J) {
 		save();
 	}
 
-	function check() {
-		scheduled = false;
+	function blocked(element) {
+		for (var node = element; node && node !== document.body; node = node.parentNode) {
+			if (node.style && node.style.display === 'none') {
+				return true;
+			}
 
-		var markers = document.querySelectorAll('[data-objeto],[data-juego]');
+			if (node.hasAttribute && node.hasAttribute('data-resultado') && window.getComputedStyle(node).display === 'none') {
+				return true;
+			}
 
-		for (var i = 0; i < markers.length; i++) {
-			if (!markers[i].__objeto) {
-				markers[i].__objeto = true;
-				handle(markers[i]);
+			if (node.getAttribute && node.getAttribute('aria-disabled') === 'true') {
+				return true;
 			}
 		}
 
-		evaluate();
+		return false;
+	}
+
+	function check() {
+		scheduled = false;
+
+		var again = true;
+		var rounds = 0;
+
+		// Markers inside content that is hidden don't count, so conditions are
+		// applied before and after each round of markers.
+
+		while (again && rounds++ < 6) {
+			again = false;
+			evaluate();
+
+			var markers = document.querySelectorAll('[data-objeto],[data-juego]');
+
+			for (var i = 0; i < markers.length; i++) {
+				if (!markers[i].__objeto && !blocked(markers[i])) {
+					markers[i].__objeto = true;
+					handle(markers[i]);
+					again = true;
+				}
+			}
+		}
+
 		updateButton();
 	}
 

@@ -7,6 +7,7 @@ import {FindReplaceButton} from './find-replace-button';
 import {JavaScriptButton} from './javascript-button';
 import {PassageTagsButton} from './passage-tags-button';
 import {ItemsButton} from './items-button';
+import {SheetButton} from './sheet-button';
 import {SoundsButton} from './sounds-button';
 import {StylesheetButton} from './stylesheet-button';
 import {TemplatesButton} from './templates-button';
@@ -34,6 +35,7 @@ export const StoryActions: React.FC<StoryActionsProps> = props => {
 			<TemplatesButton story={story} />
 			<SoundsButton story={story} />
 			<ItemsButton story={story} />
+			<SheetButton story={story} />
 		</ButtonBar>
 	);
 };

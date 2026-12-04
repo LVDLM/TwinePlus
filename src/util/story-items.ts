@@ -385,11 +385,17 @@ export function textWithItemSymbols(text: string, symbol = '') {
 		symbol
 	);
 
-	for (const gate of findItemGates(result).reverse()) {
-		result =
-			result.substring(0, gate.openFrom) +
-			result.substring(gate.openTo, gate.closeFrom) +
-			result.substring(gate.closeTo);
+	// Remove every tag from the end, so earlier positions stay valid.
+
+	const ranges = findItemGates(result).flatMap((gate) => [
+		[gate.openFrom, gate.openTo],
+		[gate.closeFrom, gate.closeTo]
+	]);
+
+	ranges.sort((a, b) => b[0] - a[0]);
+
+	for (const [from, to] of ranges) {
+		result = result.substring(0, from) + result.substring(to);
 	}
 
 	return result;

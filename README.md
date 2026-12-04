@@ -39,8 +39,14 @@ Sistema de sonido independiente del formato de historia:
 - **Mochila para el lector:** botón con el inventario por grupos y visor de mapas; avisos al obtener o perder objetos.
 - Cada objeto se define **una sola vez** y se reutiliza en todos los pasajes; renombrarlo actualiza todos los usos.
 
-### Hoja de personaje, dados y combate (en preparación)
-Siguientes fases previstas: atributos con fórmulas de dados (por ejemplo, el preset «Aventura sin fin» con Destreza, Resistencia y Suerte), hoja de aventura para el lector, pruebas de atributo y de suerte, tiradas de dados, condiciones avanzadas, un bloque de combate listo para usar, y sugerencias guiadas al importar un ePub para convertir progresivamente un libro-juego (siempre con revisión del autor, nunca de forma automática).
+### Hoja de personaje y dados (Nivel 2)
+- **Ficha de personaje** (botón *Ficha*): define atributos con una fórmula de valor inicial (`1d6+6`, `2d6+12` o un número fijo) y un tope opcional (no superar el valor inicial). Incluye el preset de «Aventura sin fin» (Destreza, Resistencia, Suerte).
+- **Al empezar la historia** el lector «tira» su personaje; el atributo actual y el inicial se muestran en el panel **Hoja de Aventura** (botón 📋).
+- **En los pasajes:** cambiar un atributo (`-2`, `+1`, `-1d6`; una sola vez), **pruebas de atributo** (el lector pulsa, tira los dados y ve el texto de éxito o de fallo; opcionalmente resta 1 al atributo, como en las pruebas de Suerte) y **tiradas de dados** sueltas.
+- El resultado de cada prueba o tirada se recuerda si el lector vuelve al pasaje, y lo que está dentro de un resultado que no ocurrió (un objeto, un cambio) no tiene efecto.
+
+### En preparación
+Condiciones avanzadas (por ejemplo, mostrar una opción según el valor de un atributo), un bloque de combate listo para usar y sugerencias guiadas al importar un ePub para convertir progresivamente un libro-juego (siempre con revisión del autor, nunca de forma automática).
 
 ## Cómo funciona (y por qué es compatible con varios formatos)
 
@@ -48,7 +54,7 @@ Las mecánicas (sonido, objetos…) **no dependen del formato de historia**: se 
 
 ## Limitaciones conocidas
 - Las funciones de *deshacer/volver* y de *guardar/cargar partida* propias de cada formato no rebobinan ni incluyen el inventario.
-- Volver al pasaje inicial reinicia la mochila.
+- Volver al pasaje inicial reinicia la mochila y vuelve a tirar el personaje.
 - Los sonidos y mapas incrustados aumentan el tamaño del archivo y el tiempo de carga; para historias grandes conviene enlazarlos desde una dirección web.
 - Probado en Chromium; Safari y móviles aún sin verificar.
 

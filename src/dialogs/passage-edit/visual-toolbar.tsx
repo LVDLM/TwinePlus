@@ -36,6 +36,9 @@ import {InsertSoundButton} from './insert-sound-button';
 import {findSoundMarkers, soundMarker, SoundRole} from '../../util/story-sounds';
 import {StorySoundsDialog} from '../story-sounds';
 import {StoryItemsDialog} from '../story-items';
+import {StorySheetDialog} from '../story-sheet';
+import {InsertSheetButton, SheetChoice} from './insert-sheet-button';
+import {sheetChangeMarker, sheetDiceMarker, sheetTest} from '../../util/story-sheet';
 import {InsertItemButton, InsertItemChoice} from './insert-item-button';
 import {
 	itemGateClose,
@@ -202,6 +205,41 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 		});
 	}
 
+	function insertSheet(
+		choice: SheetChoice,
+		attribute: string,
+		value: string,
+		spend: boolean
+	) {
+		run(editor => {
+			const doc = editor.getDoc();
+
+			if (choice === 'cambiar') {
+				doc.replaceSelection(sheetChangeMarker(attribute, value), 'end');
+			} else if (choice === 'dados') {
+				doc.replaceSelection(sheetDiceMarker(value), 'end');
+			} else {
+				doc.replaceSelection(
+					sheetTest(
+						attribute,
+						spend,
+						t('dialogs.passageEdit.visual.sheet.successText'),
+						t('dialogs.passageEdit.visual.sheet.failureText')
+					),
+					'end'
+				);
+			}
+		});
+	}
+
+	function openSheet() {
+		dialogsDispatch({
+			type: 'addDialog',
+			component: StorySheetDialog,
+			props: {storyId: story.id}
+		});
+	}
+
 	function openItems() {
 		dialogsDispatch({
 			type: 'addDialog',
@@ -324,6 +362,12 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 					disabled={disabled}
 					onInsert={insertItem}
 					onOpenLibrary={openItems}
+					story={story}
+				/>
+				<InsertSheetButton
+					disabled={disabled}
+					onInsert={insertSheet}
+					onOpenLibrary={openSheet}
 					story={story}
 				/>
 			</ButtonBar>

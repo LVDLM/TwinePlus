@@ -305,6 +305,38 @@
 						"fin": "Fin de la condición",
 						"inicio": "Inicio de partida"
 					}
+				},
+				"sheet": {
+					"label": "Ficha",
+					"insert": "Insertar cambio, prueba o dados",
+					"action": "Qué quieres hacer",
+					"attribute": "Atributo",
+					"amount": "Cantidad",
+					"amountHint": "Un número o dados, con signo: -2, +1, -1d6.",
+					"dice": "Dados",
+					"spend": "Resta 1 al atributo tras la prueba (típico de Suerte)",
+					"noAttributes": "Aún no hay atributos. Créalos en la ficha.",
+					"openLibrary": "Abrir ficha de personaje…",
+					"remove": "Quitar",
+					"successText": "Texto si acierta",
+					"failureText": "Texto si falla",
+					"choices": {
+						"cambiar": "Cambiar un atributo",
+						"prueba": "Prueba de atributo",
+						"dados": "Tirada de dados"
+					},
+					"hints": {
+						"cambiar": "Suma o resta al llegar a este pasaje (una sola vez).",
+						"prueba": "El lector pulsa un botón, tira los dados y ve el texto de éxito o de fallo.",
+						"dados": "Un botón para que el lector tire dados y vea el resultado."
+					},
+					"chips": {
+						"cambiar": "Cambia",
+						"prueba": "Prueba",
+						"dados": "Dados",
+						"exito": "Si acierta",
+						"fallo": "Si falla"
+					}
 				}
 			}
 		},
@@ -629,6 +661,46 @@
 				"armas": "Armas",
 				"tesoros": "Tesoros"
 			}
+		},
+		"storySheet": {
+			"title": "Ficha de personaje",
+			"intro": "Define los atributos del personaje (por ejemplo, Destreza, Resistencia, Suerte). Al empezar a leer, el lector «tira» su valor inicial con la fórmula. Después, en cada pasaje, usa el botón «Ficha» para cambiar atributos, hacer pruebas o tirar dados.",
+			"support": {
+				"compatible": "Formato {{format}}: la ficha funciona.",
+				"untested": "Formato {{format}}: la ficha no se ha probado con este formato y puede no funcionar.",
+				"incompatible": "Formato {{format}}: no admite la ficha. Cambia a Harlowe 3, SugarCube 2, Chapbook 2 o Snowman 2."
+			},
+			"add": "Nuevo atributo",
+			"prompt": "Nombre del atributo (por ejemplo, Magia)",
+			"preset": "Añadir los de «Aventura sin fin» (Destreza, Resistencia, Suerte)",
+			"nameTaken": "Ese nombre está vacío o ya lo usa otro atributo.",
+			"testDice": "Dados de las pruebas",
+			"testDiceHint": "En una prueba el lector tira estos dados y acierta si el resultado es igual o menor que el atributo (por ejemplo, 2d6).",
+			"formula": "Valor inicial",
+			"cap": "No puede superar su valor inicial",
+			"range": "Valor inicial entre {{min}} y {{max}}",
+			"badFormula": "Fórmula no válida. Usa un número o dados, como 2d6+12.",
+			"empty": "Todavía no hay atributos.",
+			"remove": "Quitar",
+			"highlightAll": "Resaltar pasajes con ficha",
+			"highlightAttribute": "Resaltar pasajes",
+			"clearHighlight": "Quitar resaltado",
+			"highlighted": "{{count}} pasaje resaltado en el mapa",
+			"highlighted_plural": "{{count}} pasajes resaltados en el mapa",
+			"usedIn": "Usado en {{count}} pasaje",
+			"usedIn_plural": "Usado en {{count}} pasajes",
+			"unused": "Sin usar",
+			"startNote": "El personaje se crea al llegar al pasaje inicial de la historia (y se vuelve a crear si el lector regresa a él).",
+			"texts": {
+				"hoja": "Hoja de Aventura",
+				"personaje": "Tu personaje",
+				"probar": "Probar",
+				"tirar": "Tirar",
+				"sacado": "Has sacado",
+				"exito": "Éxito",
+				"fallo": "Fallo",
+				"ahora": "ahora"
+			}
 		}
 	},
 	"electron": {
@@ -692,7 +764,8 @@
 				"testFromHere": "Probar desde aquí",
 				"templates": "Plantillas",
 				"sounds": "Sonidos",
-				"items": "Objetos"
+				"items": "Objetos",
+				"sheet": "Ficha"
 			},
 			"topBar": {
 				"editJavaScript": "Editar JavaScript de la historia",

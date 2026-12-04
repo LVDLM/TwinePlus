@@ -264,3 +264,18 @@
 	border-color: #bbb;
 	color: #555;
 }
+
+.visual-item-cambiar,
+.visual-item-dados {
+	background: #fde9f1;
+	border-color: #e59bbb;
+	color: #8a1d4d;
+}
+
+.visual-item-prueba,
+.visual-item-exito,
+.visual-item-fallo {
+	background: #ece6fb;
+	border-color: #b6a5ea;
+	color: #3f2a8a;
+}

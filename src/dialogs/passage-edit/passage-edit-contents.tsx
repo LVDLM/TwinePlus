@@ -26,6 +26,7 @@ import {storyTemplates, templateForPassage} from '../../util/story-templates';
 import {dialectSyntax} from '../../util/visual-markup';
 import {storySounds} from '../../util/story-sounds';
 import {storyItems} from '../../util/story-items';
+import {storySheet} from '../../util/story-sheet';
 
 export interface PassageEditContentsProps {
 	disabled?: boolean;
@@ -84,6 +85,10 @@ export const PassageEditContents: React.FC<
 		[story.script]
 	);
 
+	const attributeNames = React.useMemo(
+		() => storySheet(story).map(a => a.nombre).join('\n'),
+		[story.script]
+	);
 	const itemNames = React.useMemo(
 		() => storyItems(story).map(item => item.nombre).join('\n'),
 		[story.script]
@@ -105,9 +110,14 @@ export const PassageEditContents: React.FC<
 				soundRemoveLabel: t('dialogs.passageEdit.visual.sound.remove'),
 				soundExists: track => soundNames.split('\n').includes(track),
 				itemLabel: (kind, item) =>
-					kind === 'inicio' || kind === 'fin'
-						? t(`dialogs.passageEdit.visual.item.chips.${kind}`)
-						: `${t(`dialogs.passageEdit.visual.item.chips.${kind}`)}: ${item}`,
+					['cambiar', 'prueba', 'dados', 'exito', 'fallo'].includes(kind)
+						? kind === 'exito' || kind === 'fallo'
+							? t(`dialogs.passageEdit.visual.sheet.chips.${kind}`)
+							: `${t(`dialogs.passageEdit.visual.sheet.chips.${kind}`)}: ${item}`
+						: kind === 'inicio' || kind === 'fin'
+							? t(`dialogs.passageEdit.visual.item.chips.${kind}`)
+							: `${t(`dialogs.passageEdit.visual.item.chips.${kind}`)}: ${item}`,
+				attributeExists: attribute => attributeNames.split('\n').includes(attribute),
 				itemRemoveLabel: t('dialogs.passageEdit.visual.item.remove'),
 				itemExists: item => itemNames.split('\n').includes(item),
 				resolveImageSrc: src => displayableImageSrc(storyRef.current, src)
@@ -115,7 +125,7 @@ export const PassageEditContents: React.FC<
 		} else {
 			disableVisualDecorations(cmEditor);
 		}
-	}, [cmEditor, dialect, imageKey, itemNames, soundNames, t, visual]);
+	}, [attributeNames, cmEditor, dialect, imageKey, itemNames, soundNames, t, visual]);
 
 	React.useEffect(() => {
 		if (!cmEditor || !visual) {

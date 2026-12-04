@@ -1,0 +1,425 @@
+/*
+The character sheet ("ficha") of a story: attributes with a formula for their
+starting value, kept in the story JavaScript together with the engine that runs
+them (see story-sheet-engine). Passages use invisible markers, as with sounds
+and items:
+
+	<span data-ficha="cambiar" data-atributo="Resistencia" data-valor="-2" data-id="a1"></span>
+	<span data-prueba="Suerte" data-id="b2" data-gasta="1">
+		<span data-resultado="exito">…</span><span data-resultado="fallo">…</span>
+	</span>
+	<span data-dados="2d6" data-id="c3"></span>
+*/
+
+import {Story} from '../store/stories';
+import {newMarkerId, safeItemName} from './story-items';
+import {sheetEngineCode} from './story-sheet-engine';
+
+export interface SheetAttribute {
+	nombre: string;
+	/** Starting value: a fixed number or dice such as "1d6+6". */
+	formula: string;
+	/** Whether the value can't go above its starting one. */
+	tope: boolean;
+}
+
+export interface SheetTexts {
+	hoja: string;
+	personaje: string;
+	probar: string;
+	tirar: string;
+	sacado: string;
+	exito: string;
+	fallo: string;
+	ahora: string;
+}
+
+export const defaultSheetTexts: SheetTexts = {
+	hoja: 'Hoja de Aventura',
+	personaje: 'Tu personaje',
+	probar: 'Probar',
+	tirar: 'Tirar',
+	sacado: 'Has sacado',
+	exito: 'Éxito',
+	fallo: 'Fallo',
+	ahora: 'ahora'
+};
+
+export type SheetKind = 'cambiar' | 'dados' | 'prueba' | 'exito' | 'fallo';
+
+export interface SheetMarker {
+	from: number;
+	to: number;
+	kind: 'cambiar' | 'dados';
+	/** Attribute name, for changes. */
+	attribute: string;
+	/** Amount for changes, dice for rolls. */
+	value: string;
+}
+
+export interface SheetBlock {
+	openFrom: number;
+	openTo: number;
+	closeFrom: number;
+	closeTo: number;
+	kind: 'prueba' | 'exito' | 'fallo';
+	attribute: string;
+}
+
+export const sheetBlockStart =
+	'/* twine-ficha: inicio (generado por el editor de la ficha; no edites entre estas marcas) */';
+export const sheetBlockEnd = '/* twine-ficha: fin */';
+
+export const defaultTestDice = '2d6';
+
+/** The attributes of the "Aventura sin fin" books. */
+export const adventurePreset: SheetAttribute[] = [
+	{nombre: 'Destreza', formula: '1d6+6', tope: true},
+	{nombre: 'Resistencia', formula: '2d6+12', tope: true},
+	{nombre: 'Suerte', formula: '1d6+6', tope: true}
+];
+
+function json(value: unknown) {
+	return JSON.stringify(value).replace(/<\//g, '<\\/');
+}
+
+function blockOf(script: string) {
+	const start = script.indexOf(sheetBlockStart);
+	const end = script.indexOf(sheetBlockEnd);
+
+	return start === -1 || end === -1 || end < start
+		? undefined
+		: script.substring(start, end);
+}
+
+/** Whether a formula is a number or dice like 2d6, 1d6+6 or d10-1. */
+export function isValidFormula(formula: string) {
+	return /^\s*(\d+|\d*d\d+\s*([+-]\s*\d+)?)\s*$/i.test(formula);
+}
+
+/** The lowest and highest results of a formula, or undefined if invalid. */
+export function formulaRange(formula: string): [number, number] | undefined {
+	const match = /^\s*(?:(\d+)|(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?)\s*$/i.exec(formula);
+
+	if (!match) {
+		return undefined;
+	}
+
+	if (match[1] !== undefined) {
+		return [Number(match[1]), Number(match[1])];
+	}
+
+	const count = match[2] ? Number(match[2]) : 1;
+	const sides = Number(match[3]);
+	const bonus = match[5] ? Number(match[5]) * (match[4] === '-' ? -1 : 1) : 0;
+
+	return [Math.max(0, count + bonus), Math.max(0, count * sides + bonus)];
+}
+
+export function parseSheet(script: string): SheetAttribute[] {
+	const match = /^window\.TwineFicha\.atributos = (\[.*\]);$/m.exec(
+		blockOf(script) ?? ''
+	);
+
+	if (!match) {
+		return [];
+	}
+
+	try {
+		return (JSON.parse(match[1]) as Partial<SheetAttribute>[])
+			.filter(a => typeof a.nombre === 'string')
+			.map(a => ({
+				nombre: a.nombre as string,
+				formula: typeof a.formula === 'string' ? a.formula : '0',
+				tope: a.tope !== false
+			}));
+	} catch {
+		return [];
+	}
+}
+
+export function parseTestDice(script: string) {
+	return (
+		/^window\.TwineFicha\.prueba = "([^"]*)";$/m.exec(blockOf(script) ?? '')?.[1] ??
+		defaultTestDice
+	);
+}
+
+export function parseSheetId(script: string) {
+	return /^window\.TwineFicha = \{id: "([^"]*)"/m.exec(blockOf(script) ?? '')?.[1];
+}
+
+export const storySheet = (story: Pick<Story, 'script'>) =>
+	parseSheet(story.script);
+
+export function sheetBlock(
+	attributes: SheetAttribute[],
+	testDice = defaultTestDice,
+	texts: SheetTexts = defaultSheetTexts,
+	id = newMarkerId() + newMarkerId()
+) {
+	return [
+		sheetBlockStart,
+		`window.TwineFicha = {id: ${json(id)}, atributos: [], textos: ${json(texts)}};`,
+		`window.TwineFicha.prueba = ${json(testDice)};`,
+		`window.TwineFicha.atributos = ${json(attributes)};`,
+		sheetEngineCode,
+		sheetBlockEnd
+	].join('\n');
+}
+
+/** Replaces the sheet's block of the script; no attributes removes it. */
+export function scriptWithSheet(
+	script: string,
+	attributes: SheetAttribute[],
+	testDice?: string,
+	texts?: SheetTexts
+) {
+	const start = script.indexOf(sheetBlockStart);
+	const end = script.indexOf(sheetBlockEnd);
+	const block =
+		attributes.length > 0
+			? sheetBlock(attributes, testDice, texts, parseSheetId(script))
+			: '';
+
+	if (start !== -1 && end !== -1 && end > start) {
+		const before = script.substring(0, start);
+		const after = script.substring(end + sheetBlockEnd.length);
+
+		return block
+			? before + block + after
+			: (before.replace(/\s+$/, '') + after.replace(/^\s+/, '\n')).trim();
+	}
+
+	if (!block) {
+		return script;
+	}
+
+	return script.trim() === ''
+		? block
+		: `${block}\n\n${script.replace(/^\s+/, '')}`;
+}
+
+/** Rebuilds the block with the current engine in stories with an old one. */
+export function scriptWithCurrentSheetEngine(
+	script: string,
+	texts?: SheetTexts
+) {
+	if (!script.includes(sheetBlockStart) || script.includes(sheetEngineCode)) {
+		return undefined;
+	}
+
+	const attributes = parseSheet(script);
+
+	return attributes.length === 0
+		? undefined
+		: scriptWithSheet(script, attributes, parseTestDice(script), texts);
+}
+
+export function uniqueAttributeName(name: string, existing: string[]) {
+	const taken = new Set(existing.map(n => n.toLowerCase()));
+	const base = safeItemName(name) || 'Atributo';
+	let result = base;
+	let suffix = 2;
+
+	while (taken.has(result.toLowerCase())) {
+		result = `${base} ${suffix++}`;
+	}
+
+	return result;
+}
+
+/** Marker that changes an attribute, once. Amount like "-2", "+1" or "-1d6". */
+export function sheetChangeMarker(
+	attribute: string,
+	amount: string,
+	id = newMarkerId()
+) {
+	return `<span data-ficha="cambiar" data-atributo="${safeItemName(attribute)}" data-valor="${amount.replace(/[^0-9d+\-\s]/gi, '').trim()}" data-id="${id}"></span>`;
+}
+
+export function sheetDiceMarker(dice: string, id = newMarkerId()) {
+	return `<span data-dados="${dice.replace(/[^0-9d+\-\s]/gi, '').trim()}" data-id="${id}"></span>`;
+}
+
+/** A test with a text for each result, ready to be edited. */
+export function sheetTest(
+	attribute: string,
+	spend: boolean,
+	success: string,
+	failure: string,
+	id = newMarkerId()
+) {
+	return (
+		`<span data-prueba="${safeItemName(attribute)}" data-id="${id}"${spend ? ' data-gasta="1"' : ''}>` +
+		`<span data-resultado="exito">${success}</span>` +
+		`<span data-resultado="fallo">${failure}</span></span>`
+	);
+}
+
+function attribute(tag: string, name: string) {
+	return new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i').exec(tag)?.[1];
+}
+
+export function findSheetMarkers(text: string): SheetMarker[] {
+	if (!text.includes('data-ficha') && !text.includes('data-dados')) {
+		return [];
+	}
+
+	const regexp =
+		/<span\b[^>]*\bdata-(?:ficha\s*=\s*"cambiar"|dados\s*=\s*"[^"]*")[^>]*>\s*<\/span>/gi;
+	const result: SheetMarker[] = [];
+	let match: RegExpExecArray | null;
+
+	while ((match = regexp.exec(text))) {
+		const dice = attribute(match[0], 'data-dados');
+
+		result.push({
+			from: match.index,
+			to: match.index + match[0].length,
+			kind: dice !== undefined ? 'dados' : 'cambiar',
+			attribute: attribute(match[0], 'data-atributo') ?? '',
+			value: dice ?? attribute(match[0], 'data-valor') ?? ''
+		});
+	}
+
+	return result;
+}
+
+/** Finds tests and their results, pairing each opening tag with its closing. */
+export function findSheetBlocks(text: string): SheetBlock[] {
+	if (!text.includes('data-prueba') && !text.includes('data-resultado')) {
+		return [];
+	}
+
+	const result: SheetBlock[] = [];
+	const opening =
+		/<span\b[^>]*\bdata-(?:prueba\s*=\s*"([^"]*)"|resultado\s*=\s*"(exito|fallo)")[^>]*>/gi;
+	const tags = /<(\/?)span\b[^>]*>/gi;
+	let match: RegExpExecArray | null;
+
+	while ((match = opening.exec(text))) {
+		let depth = 1;
+
+		tags.lastIndex = match.index + match[0].length;
+
+		let tag: RegExpExecArray | null;
+
+		while ((tag = tags.exec(text))) {
+			depth += tag[1] ? -1 : 1;
+
+			if (depth === 0) {
+				result.push({
+					openFrom: match.index,
+					openTo: match.index + match[0].length,
+					closeFrom: tag.index,
+					closeTo: tag.index + tag[0].length,
+					kind:
+						match[1] !== undefined ? 'prueba' : (match[2].toLowerCase() as 'exito' | 'fallo'),
+					attribute: match[1] ?? ''
+				});
+				break;
+			}
+		}
+	}
+
+	return result;
+}
+
+export type SheetUse = 'cambiar' | 'prueba' | 'dados';
+
+/** The uses of the sheet in a passage: [use, attribute or dice]. */
+export function sheetUses(text: string): [SheetUse, string][] {
+	return [
+		...findSheetMarkers(text).map(
+			m => [m.kind, m.kind === 'dados' ? m.value : m.attribute] as [SheetUse, string]
+		),
+		...findSheetBlocks(text)
+			.filter(block => block.kind === 'prueba')
+			.map(block => ['prueba', block.attribute] as [SheetUse, string])
+	];
+}
+
+export const sheetUseSymbols: Record<SheetUse, string> = {
+	cambiar: '❤',
+	prueba: '🎲',
+	dados: '🎲'
+};
+
+/** Previews: markers vanish, tests show their texts. */
+export function textWithSheetSymbols(text: string, symbol = '') {
+	if (
+		!text.includes('data-ficha') &&
+		!text.includes('data-dados') &&
+		!text.includes('data-prueba') &&
+		!text.includes('data-resultado')
+	) {
+		return text;
+	}
+
+	let result = text.replace(
+		/<span\b[^>]*\bdata-(?:ficha|dados)\s*=\s*"[^"]*"[^>]*>\s*<\/span>/gi,
+		symbol
+	);
+
+	// Remove every tag from the end, so earlier positions stay valid.
+
+	const ranges = findSheetBlocks(result).flatMap((block) => [
+		[block.openFrom, block.openTo],
+		[block.closeFrom, block.closeTo]
+	]);
+
+	ranges.sort((a, b) => b[0] - a[0]);
+
+	for (const [from, to] of ranges) {
+		result = result.substring(0, from) + result.substring(to);
+	}
+
+	return result;
+}
+
+/** Renames an attribute in the markers of passage text. */
+export function renameAttributeInText(text: string, from: string, to: string) {
+	return text.replace(
+		/<span\b[^>]*\bdata-(?:atributo|prueba)\s*=\s*"[^"]*"[^>]*>/gi,
+		tag =>
+			attribute(tag, 'data-atributo') === from || attribute(tag, 'data-prueba') === from
+				? tag.replace(
+						/(data-(?:atributo|prueba)\s*=\s*")[^"]*"/i,
+						(_, start) => `${start}${to}"`
+					)
+				: tag
+	);
+}
+
+/** How many passages use each attribute. */
+export function sheetUsage(story: Pick<Story, 'passages'>) {
+	const usage = new Map<string, number>();
+
+	for (const passage of story.passages) {
+		new Set(
+			sheetUses(passage.text)
+				.filter(([use]) => use !== 'dados')
+				.map(([, name]) => name)
+		).forEach(name => usage.set(name, (usage.get(name) ?? 0) + 1));
+	}
+
+	return usage;
+}
+
+/** IDs of passages that use the sheet, optionally of one attribute. */
+export function passagesWithSheet(
+	story: Pick<Story, 'passages'>,
+	attributeName?: string
+) {
+	return story.passages
+		.filter(passage =>
+			sheetUses(passage.text).some(
+				([use, name]) =>
+					attributeName === undefined
+						? true
+						: use !== 'dados' && name === attributeName
+			)
+		)
+		.map(passage => passage.id);
+}

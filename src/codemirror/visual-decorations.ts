@@ -29,6 +29,8 @@ export interface VisualDecorationOptions {
 	itemLabel?: (kind: string, item: string) => string;
 	/** Whether an item exists in the story's library; missing ones are flagged. */
 	itemExists?: (item: string) => boolean;
+	/** Whether an attribute of the character sheet exists. */
+	attributeExists?: (attribute: string) => boolean;
 	itemRemoveLabel?: string;
 }
 
@@ -229,7 +231,12 @@ const itemSymbols: Record<string, string> = {
 	quitar: '🚫',
 	requiere: '🔑',
 	excluye: '🔒',
-	inicio: '🏁'
+	inicio: '🏁',
+	cambiar: '❤',
+	prueba: '🎲',
+	dados: '🎲',
+	exito: '✔',
+	fallo: '✘'
 };
 
 function itemWidget(
@@ -238,19 +245,26 @@ function itemWidget(
 	options: VisualDecorationOptions
 ) {
 	const el = document.createElement('span');
+	const closing = token.type === 'itemgateend' || token.type === 'sheetclose';
 	const kind =
 		token.type === 'gamestart'
 			? 'inicio'
-			: token.type === 'itemgateend'
+			: closing
 				? 'fin'
 				: token.text ?? '';
 	const item = token.target ?? '';
+	const isSheet = token.type === 'sheet' || token.type === 'sheetopen';
+	const checked = !['inicio', 'fin', 'dados', 'exito', 'fallo'].includes(kind);
 	const missing =
-		kind !== 'inicio' && kind !== 'fin' && options.itemExists?.(item) === false;
-	const closing = token.type === 'itemgateend';
+		checked &&
+		(isSheet
+			? options.attributeExists?.(item) === false
+			: options.itemExists?.(item) === false);
+	const detail =
+		token.type === 'sheet' && kind === 'cambiar' && token.alt ? ` ${token.alt}` : '';
 	const label = closing
 		? '◂'
-		: `${missing ? '⚠' : itemSymbols[kind]} ${options.itemLabel?.(kind, item) ?? `${kind} ${item}`}${token.level ? ' ·' : ''}`;
+		: `${missing ? '⚠' : itemSymbols[kind]} ${options.itemLabel?.(kind, item) ?? `${kind} ${item}`}${detail}${token.level ? ' ·' : ''}`;
 	const text = document.createElement('span');
 
 	el.className = `visual-sound visual-item visual-item-${kind}${missing ? ' visual-sound-missing' : ''}`;
@@ -332,7 +346,7 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 		for (const token of state.tokens) {
 			const revealed =
 				token.type !== 'sound' &&
-				!['item', 'itemgate', 'itemgateend', 'gamestart'].includes(token.type) &&
+				!['item', 'itemgate', 'itemgateend', 'gamestart', 'sheet', 'sheetopen', 'sheetclose'].includes(token.type) &&
 				revealableTypes(token.type) &&
 				isRevealed(token, selections, editor);
 			const mark = (
@@ -415,6 +429,9 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 					});
 					break;
 
+				case 'sheet':
+				case 'sheetopen':
+				case 'sheetclose':
 				case 'item':
 				case 'itemgate':
 				case 'itemgateend':

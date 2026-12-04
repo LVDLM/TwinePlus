@@ -302,6 +302,38 @@
 						"fin": "End of condition",
 						"inicio": "Game start"
 					}
+				},
+				"sheet": {
+					"label": "Sheet",
+					"insert": "Insert change, test or dice",
+					"action": "What to do",
+					"attribute": "Attribute",
+					"amount": "Amount",
+					"amountHint": "A number or dice, with sign: -2, +1, -1d6.",
+					"dice": "Dice",
+					"spend": "Take 1 from the attribute after the test (typical for Luck)",
+					"noAttributes": "No attributes yet. Create them in the sheet.",
+					"openLibrary": "Open character sheet…",
+					"remove": "Remove",
+					"successText": "Text if it succeeds",
+					"failureText": "Text if it fails",
+					"choices": {
+						"cambiar": "Change an attribute",
+						"prueba": "Attribute test",
+						"dados": "Dice roll"
+					},
+					"hints": {
+						"cambiar": "Adds or subtracts on reaching this passage (only once).",
+						"prueba": "The reader presses a button, rolls the dice and sees the success or failure text.",
+						"dados": "A button for the reader to roll dice and see the result."
+					},
+					"chips": {
+						"cambiar": "Changes",
+						"prueba": "Test",
+						"dados": "Dice",
+						"exito": "If it succeeds",
+						"fallo": "If it fails"
+					}
 				}
 			}
 		},
@@ -621,6 +653,46 @@
 				"armas": "Weapons",
 				"tesoros": "Treasure"
 			}
+		},
+		"storySheet": {
+			"title": "Character sheet",
+			"intro": "Define the character's attributes (for example Skill, Stamina, Luck). When the reader starts, their starting value is rolled with the formula. Then, in each passage, use the “Sheet” button to change attributes, make tests or roll dice.",
+			"support": {
+				"compatible": "Format {{format}}: the sheet works.",
+				"untested": "Format {{format}}: the sheet hasn't been tested with this format and may not work.",
+				"incompatible": "Format {{format}}: doesn't support the sheet. Switch to Harlowe 3, SugarCube 2, Chapbook 2 or Snowman 2."
+			},
+			"add": "New attribute",
+			"prompt": "Attribute name (for example, Magic)",
+			"preset": "Add the “Aventura sin fin” ones (Skill, Stamina, Luck)",
+			"nameTaken": "That name is empty or already used by another attribute.",
+			"testDice": "Dice for tests",
+			"testDiceHint": "In a test the reader rolls these dice and succeeds if the result is equal to or lower than the attribute (for example 2d6).",
+			"formula": "Starting value",
+			"cap": "Can't exceed its starting value",
+			"range": "Starting value between {{min}} and {{max}}",
+			"badFormula": "Invalid formula. Use a number or dice, like 2d6+12.",
+			"empty": "No attributes yet.",
+			"remove": "Remove",
+			"highlightAll": "Highlight passages with sheet",
+			"highlightAttribute": "Highlight passages",
+			"clearHighlight": "Clear highlight",
+			"highlighted": "{{count}} passage highlighted on the map",
+			"highlighted_plural": "{{count}} passages highlighted on the map",
+			"usedIn": "Used in {{count}} passage",
+			"usedIn_plural": "Used in {{count}} passages",
+			"unused": "Unused",
+			"startNote": "The character is created on reaching the story's start passage (and created again if the reader goes back to it).",
+			"texts": {
+				"hoja": "Adventure Sheet",
+				"personaje": "Your character",
+				"probar": "Test",
+				"tirar": "Roll",
+				"sacado": "You rolled",
+				"exito": "Success",
+				"fallo": "Failure",
+				"ahora": "now"
+			}
 		}
 	},
 	"electron": {
@@ -684,7 +756,8 @@
 				"testFromHere": "Test From Here",
 				"templates": "Templates",
 				"sounds": "Sounds",
-				"items": "Items"
+				"items": "Items",
+				"sheet": "Sheet"
 			},
 			"topBar": {
 				"editJavaScript": "Edit Story JavaScript",

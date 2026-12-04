@@ -16,6 +16,7 @@ import {
 	textWithSoundSymbols
 } from '../../util/story-sounds';
 import {itemUses, itemUseSymbols, textWithItemSymbols} from '../../util/story-items';
+import {sheetUses, sheetUseSymbols, textWithSheetSymbols} from '../../util/story-sheet';
 import {isImagePassage} from '../../util/story-images';
 
 export interface PassageCardProps {
@@ -87,18 +88,29 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 		}
 
 		const uses = itemUses(passage.text);
+		const sheet = sheetUses(passage.text);
 
-		if (uses.length === 0) {
+		if (uses.length === 0 && sheet.length === 0) {
 			return undefined;
 		}
 
 		return {
-			symbols: Array.from(new Set(uses.map(([use]) => itemUseSymbols[use]))).join(''),
-			title: uses
-				.map(([use, name]) =>
-					`${t(`dialogs.passageEdit.visual.item.chips.${use}`)}: ${name}`
+			symbols: Array.from(
+				new Set([
+					...uses.map(([use]) => itemUseSymbols[use]),
+					...sheet.map(([use]) => sheetUseSymbols[use])
+				])
+			).join(''),
+			title: [
+				...uses.map(
+					([use, name]) =>
+						`${t(`dialogs.passageEdit.visual.item.chips.${use}`)}: ${name}`
+				),
+				...sheet.map(
+					([use, name]) =>
+						`${t(`dialogs.passageEdit.visual.sheet.chips.${use}`)}: ${name}`
 				)
-				.join('\n')
+			].join('\n')
 		};
 	}, [imagePassage, passage.text, t]);
 	const excerpt = React.useMemo(() => {
@@ -113,7 +125,9 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 		}
 
 		if (passage.text.length > 0) {
-			return textWithItemSymbols(textWithSoundSymbols(passage.text, ''), '').substring(
+			return textWithSheetSymbols(
+				textWithItemSymbols(textWithSoundSymbols(passage.text, ''), '')
+			).substring(
 				0,
 				excerptLength
 			);

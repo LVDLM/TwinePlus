@@ -1,0 +1,470 @@
+/*
+The character sheet engine that is published with a story (see story-sheet).
+Plain ES5 JavaScript that goes into the story JavaScript, so it works in any
+story format that runs that script.
+
+The story defines attributes, each with a formula for its starting value
+("1d6+6", "2d6+12" or a fixed number). When a game starts, they are rolled once
+and kept in the session storage. Markers in passages:
+
+- data-ficha="cambiar" data-atributo data-valor data-id: changes an attribute
+  once ("-2", "+1", "-1d6"). It never goes below 0 or, if the attribute has a
+  cap, above its starting value.
+- data-prueba="Atributo" data-id [data-gasta="1"]: a test. The reader presses a
+  button, the dice are rolled and, if the result is no greater than the
+  attribute, the inner data-resultado="exito" is shown; otherwise the
+  data-resultado="fallo". data-gasta takes 1 point from the attribute after.
+- data-dados="2d6" data-id: a button that rolls dice and shows the result.
+- data-juego="inicio": the start of the story; rolls a new character.
+
+Markers inside content that is hidden (a result that didn't happen) don't take
+effect until it is shown.
+*/
+
+export const sheetEngineCode = `(function (F) {
+	var T = F.textos || {};
+	var key = 'twine-ficha-' + F.id;
+	var state = {atr: null, hechos: {}};
+	var button = null;
+	var panel = null;
+	var toast = null;
+	var toastTimer = null;
+	var scheduled = false;
+
+	try {
+		var saved = JSON.parse(window.sessionStorage.getItem(key) || 'null');
+
+		if (saved && saved.atr && saved.hechos) {
+			state = saved;
+		}
+	} catch (e) {}
+
+	// Results stay hidden from the start, so nothing flashes before the test.
+
+	if (document.head || document.documentElement) {
+		var style = document.createElement('style');
+
+		style.textContent = '[data-prueba] [data-resultado]{display:none}';
+		(document.head || document.documentElement).appendChild(style);
+	}
+
+	function save() {
+		try {
+			window.sessionStorage.setItem(key, JSON.stringify(state));
+		} catch (e) {}
+	}
+
+	function roll(formula) {
+		var text = String(formula).replace(/\\s+/g, '');
+		var match = /^(\\d*)d(\\d+)([+-]\\d+)?$/i.exec(text);
+
+		if (!match) {
+			var plain = parseInt(text, 10);
+
+			return isNaN(plain) ? 0 : plain;
+		}
+
+		var count = match[1] ? parseInt(match[1], 10) : 1;
+		var sides = parseInt(match[2], 10);
+		var total = match[3] ? parseInt(match[3], 10) : 0;
+
+		for (var i = 0; i < count; i++) {
+			total += 1 + Math.floor(Math.random() * sides);
+		}
+
+		return total;
+	}
+
+	function find(name) {
+		for (var i = 0; i < F.atributos.length; i++) {
+			if (F.atributos[i].nombre === name) {
+				return F.atributos[i];
+			}
+		}
+		return null;
+	}
+
+	function newGame() {
+		state = {atr: {}, hechos: {}};
+
+		for (var i = 0; i < F.atributos.length; i++) {
+			var value = Math.max(0, roll(F.atributos[i].formula));
+
+			state.atr[F.atributos[i].nombre] = {ini: value, act: value};
+		}
+
+		save();
+	}
+
+	function ensure() {
+		if (!state.atr) {
+			newGame();
+		}
+
+		for (var i = 0; i < F.atributos.length; i++) {
+			if (!state.atr[F.atributos[i].nombre]) {
+				var value = Math.max(0, roll(F.atributos[i].formula));
+
+				state.atr[F.atributos[i].nombre] = {ini: value, act: value};
+			}
+		}
+	}
+
+	function value(name) {
+		ensure();
+		return state.atr[name] ? state.atr[name].act : 0;
+	}
+
+	function change(name, amount) {
+		var attribute = find(name);
+
+		ensure();
+
+		if (!attribute || !state.atr[name]) {
+			return;
+		}
+
+		var entry = state.atr[name];
+		var next = entry.act + amount;
+
+		if (attribute.tope !== false && next > entry.ini) {
+			next = entry.ini;
+		}
+
+		entry.act = Math.max(0, next);
+		save();
+	}
+
+	function say(text) {
+		if (!document.body) {
+			return;
+		}
+
+		if (!toast) {
+			toast = document.createElement('div');
+			toast.className = 'twine-ficha-aviso';
+			toast.setAttribute('role', 'status');
+			toast.setAttribute(
+				'style',
+				'position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:2147483000;' +
+					'padding:8px 16px;border-radius:18px;background:rgba(20,20,20,.88);color:#fff;' +
+					'font:14px sans-serif;max-width:80vw;text-align:center;pointer-events:none'
+			);
+			document.body.appendChild(toast);
+		}
+
+		toast.textContent = text;
+		toast.style.display = 'block';
+		window.clearTimeout(toastTimer);
+		toastTimer = window.setTimeout(function () {
+			toast.style.display = 'none';
+		}, 3200);
+	}
+
+	function summary() {
+		ensure();
+		return F.atributos
+			.map(function (attribute) {
+				return attribute.nombre + ' ' + state.atr[attribute.nombre].act;
+			})
+			.join(' \\u00B7 ');
+	}
+
+	function renderPanel() {
+		if (!panel) {
+			return;
+		}
+
+		ensure();
+		panel.innerHTML = '';
+
+		var head = document.createElement('strong');
+
+		head.textContent = T.hoja || 'Hoja de Aventura';
+		head.style.display = 'block';
+		head.style.marginBottom = '6px';
+		panel.appendChild(head);
+
+		F.atributos.forEach(function (attribute) {
+			var entry = state.atr[attribute.nombre];
+			var row = document.createElement('div');
+			var name = document.createElement('span');
+			var amount = document.createElement('span');
+
+			row.setAttribute('style', 'display:flex;justify-content:space-between;gap:16px;padding:2px 0');
+			name.textContent = attribute.nombre;
+			amount.textContent = entry.act + ' / ' + entry.ini;
+			amount.setAttribute('style', 'font-variant-numeric:tabular-nums');
+			row.appendChild(name);
+			row.appendChild(amount);
+			panel.appendChild(row);
+		});
+	}
+
+	function placeButton() {
+		var backpack = document.querySelector('.twine-objetos-boton');
+		var left = 12;
+
+		if (backpack && backpack.style.display !== 'none') {
+			left = backpack.offsetLeft + backpack.offsetWidth + 8;
+		}
+
+		button.style.left = left + 'px';
+
+		if (panel) {
+			panel.style.left = left + 'px';
+		}
+	}
+
+	function updateButton() {
+		if (!button && document.body && F.atributos.length > 0) {
+			button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'twine-ficha-boton';
+			button.setAttribute(
+				'style',
+				'position:fixed;left:12px;bottom:12px;z-index:2147483000;padding:6px 10px;' +
+					'border:1px solid rgba(255,255,255,.4);border-radius:18px;background:rgba(20,20,20,.75);' +
+					'color:#fff;font:14px sans-serif;cursor:pointer;opacity:.8'
+			);
+			button.onclick = function () {
+				if (panel) {
+					panel.parentNode.removeChild(panel);
+					panel = null;
+					return;
+				}
+
+				panel = document.createElement('div');
+				panel.className = 'twine-ficha-panel';
+				panel.setAttribute(
+					'style',
+					'position:fixed;left:12px;bottom:56px;z-index:2147483000;padding:10px 12px;' +
+						'border:1px solid rgba(255,255,255,.4);border-radius:10px;background:rgba(20,20,20,.92);' +
+						'color:#fff;font:14px sans-serif;min-width:200px;max-width:min(320px,80vw);' +
+						'max-height:60vh;overflow:auto'
+				);
+				document.body.appendChild(panel);
+				renderPanel();
+				placeButton();
+			};
+			document.body.appendChild(button);
+		}
+
+		if (button) {
+			button.textContent = '\\u{1F4CB}';
+			button.title = T.hoja || 'Hoja de Aventura';
+			button.setAttribute('aria-label', T.hoja || 'Hoja de Aventura');
+			placeButton();
+		}
+
+		renderPanel();
+	}
+
+	function blocked(element) {
+		for (var node = element; node && node !== document.body; node = node.parentNode) {
+			if (node.style && node.style.display === 'none') {
+				return true;
+			}
+
+			if (node.hasAttribute && node.hasAttribute('data-resultado') && window.getComputedStyle(node).display === 'none') {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	function show(element, shown) {
+		element.style.display = shown ? 'inline' : 'none';
+	}
+
+	function outcome(element, record) {
+		var results = element.querySelectorAll('[data-resultado]');
+
+		for (var i = 0; i < results.length; i++) {
+			show(results[i], results[i].getAttribute('data-resultado') === (record.ok ? 'exito' : 'fallo'));
+		}
+	}
+
+	function message(name, record) {
+		return (
+			(T.sacado || 'Has sacado') + ' ' + record.tirada + ' (' + name + ': ' + record.valor + '): ' +
+			(record.ok ? T.exito || 'Éxito' : T.fallo || 'Fallo')
+		);
+	}
+
+	function makeButton(label, onclick) {
+		var control = document.createElement('button');
+
+		control.type = 'button';
+		control.className = 'twine-ficha-tirada';
+		control.textContent = label;
+		control.setAttribute(
+			'style',
+			'display:inline-block;margin:2px 4px;padding:3px 10px;border:1px solid currentColor;' +
+				'border-radius:14px;background:transparent;color:inherit;font:inherit;cursor:pointer'
+		);
+		control.onclick = onclick;
+		return control;
+	}
+
+	function setupTest(element) {
+		var name = element.getAttribute('data-prueba');
+		var id = element.getAttribute('data-id');
+		var gasta = element.getAttribute('data-gasta') === '1';
+		var line = document.createElement('span');
+		var results = element.querySelectorAll('[data-resultado]');
+		var i;
+
+		line.className = 'twine-ficha-linea';
+		line.setAttribute('style', 'display:block;margin:4px 0');
+		element.insertBefore(line, element.firstChild);
+
+		if (!find(name)) {
+			return;
+		}
+
+		if (id && state.hechos[id]) {
+			line.textContent = message(name, state.hechos[id]);
+			outcome(element, state.hechos[id]);
+			return;
+		}
+
+		for (i = 0; i < results.length; i++) {
+			show(results[i], false);
+		}
+
+		line.appendChild(
+			makeButton('\\u{1F3B2} ' + (T.probar || 'Probar') + ' ' + name, function () {
+				var total = roll(F.prueba || '2d6');
+				var current = value(name);
+				var record = {tirada: total, valor: current, ok: total <= current};
+
+				if (id) {
+					state.hechos[id] = record;
+				}
+
+				if (gasta) {
+					change(name, -1);
+				}
+
+				save();
+				line.textContent = message(name, record);
+				outcome(element, record);
+				updateButton();
+				schedule();
+			})
+		);
+	}
+
+	function setupDice(element) {
+		var formula = element.getAttribute('data-dados');
+		var id = element.getAttribute('data-id');
+
+		if (id && state.hechos[id] !== undefined) {
+			element.textContent = '\\u{1F3B2} ' + formula + ' = ' + state.hechos[id];
+			return;
+		}
+
+		element.appendChild(
+			makeButton('\\u{1F3B2} ' + (T.tirar || 'Tirar') + ' ' + formula, function () {
+				var total = roll(formula);
+
+				if (id) {
+					state.hechos[id] = total;
+					save();
+				}
+
+				element.textContent = '\\u{1F3B2} ' + formula + ' = ' + total;
+			})
+		);
+	}
+
+	function handleChange(marker) {
+		var name = marker.getAttribute('data-atributo');
+		var id = marker.getAttribute('data-id');
+		var text = String(marker.getAttribute('data-valor') || '0').replace(/\\s+/g, '');
+		var negative = text.charAt(0) === '-';
+		var amount = roll(text.replace(/^[+-]/, ''));
+
+		if (!find(name) || (id && state.hechos[id])) {
+			return;
+		}
+
+		if (id) {
+			state.hechos[id] = true;
+		}
+
+		var before = value(name);
+
+		change(name, negative ? -amount : amount);
+
+		var after = value(name);
+
+		if (after !== before) {
+			say(name + ' ' + (after > before ? '+' : '\\u2212') + Math.abs(after - before) + ' (' + (T.ahora || 'ahora') + ' ' + after + ')');
+		}
+	}
+
+	function check() {
+		scheduled = false;
+
+		var all = document.querySelectorAll('[data-ficha],[data-prueba],[data-dados],[data-juego]');
+
+		for (var i = 0; i < all.length; i++) {
+			var element = all[i];
+
+			if (element.__ficha || blocked(element)) {
+				continue;
+			}
+
+			element.__ficha = true;
+
+			if (element.getAttribute('data-juego') === 'inicio') {
+				newGame();
+				say((T.personaje || 'Tu personaje') + ': ' + summary());
+			} else if (element.hasAttribute('data-ficha')) {
+				handleChange(element);
+			} else if (element.hasAttribute('data-prueba')) {
+				ensure();
+				setupTest(element);
+			} else if (element.hasAttribute('data-dados')) {
+				setupDice(element);
+			}
+		}
+
+		updateButton();
+	}
+
+	function schedule() {
+		if (!scheduled) {
+			scheduled = true;
+			window.setTimeout(check, 0);
+		}
+	}
+
+	F.valor = value;
+	F.tirar = roll;
+	F.reiniciar = function () {
+		newGame();
+		schedule();
+	};
+	F.estado = function () {
+		ensure();
+
+		var attributes = {};
+
+		for (var name in state.atr) {
+			attributes[name] = {inicial: state.atr[name].ini, actual: state.atr[name].act};
+		}
+
+		return {atributos: attributes, hechos: Object.keys(state.hechos).length};
+	};
+
+	new MutationObserver(schedule).observe(document.documentElement, {
+		childList: true,
+		subtree: true
+	});
+	document.addEventListener('DOMContentLoaded', schedule);
+	schedule();
+})(window.TwineFicha);`;

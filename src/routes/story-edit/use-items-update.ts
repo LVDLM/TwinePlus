@@ -6,6 +6,7 @@ import {
 	startMarker,
 	storyItems
 } from '../../util/story-items';
+import {scriptWithCurrentSheetEngine, storySheet} from '../../util/story-sheet';
 import {
 	Story,
 	updateStory,
@@ -14,8 +15,9 @@ import {
 import {updatePassage} from '../../store/stories/action-creators';
 
 /**
- * Keeps the item engine up to date and makes sure the start passage resets the
- * inventory when the story has items, so every new game starts empty.
+ * Keeps the item and character sheet engines up to date and makes sure the
+ * start passage resets them when the story has items or attributes, so every
+ * new game starts from scratch.
  */
 export function useItemsUpdate(story: Story) {
 	const {dispatch, stories} = useStoriesContext();
@@ -34,6 +36,22 @@ export function useItemsUpdate(story: Story) {
 
 		if (script !== undefined) {
 			dispatch(updateStory(stories, story, {script}));
+			return;
+		}
+
+		const sheet = scriptWithCurrentSheetEngine(story.script, {
+			hoja: t('dialogs.storySheet.texts.hoja'),
+			personaje: t('dialogs.storySheet.texts.personaje'),
+			probar: t('dialogs.storySheet.texts.probar'),
+			tirar: t('dialogs.storySheet.texts.tirar'),
+			sacado: t('dialogs.storySheet.texts.sacado'),
+			exito: t('dialogs.storySheet.texts.exito'),
+			fallo: t('dialogs.storySheet.texts.fallo'),
+			ahora: t('dialogs.storySheet.texts.ahora')
+		});
+
+		if (sheet !== undefined) {
+			dispatch(updateStory(stories, story, {script: sheet}));
 		}
 	}, [story.id, story.script]);
 
@@ -41,7 +59,7 @@ export function useItemsUpdate(story: Story) {
 	const needsStart =
 		start !== undefined &&
 		!hasStartMarker(start.text) &&
-		storyItems(story).length > 0;
+		(storyItems(story).length > 0 || storySheet(story).length > 0);
 
 	React.useEffect(() => {
 		if (needsStart && start) {
