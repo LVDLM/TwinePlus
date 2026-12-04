@@ -12,7 +12,8 @@ and items:
 */
 
 import {Story} from '../store/stories';
-import {newMarkerId, safeItemName} from './story-items';
+import {conditionReferences, renameInCondition} from './story-conditions';
+import {findItemGates, newMarkerId, safeItemName} from './story-items';
 import {sheetEngineCode} from './story-sheet-engine';
 
 export interface SheetAttribute {
@@ -326,7 +327,7 @@ export function findSheetBlocks(text: string): SheetBlock[] {
 	return result;
 }
 
-export type SheetUse = 'cambiar' | 'prueba' | 'dados';
+export type SheetUse = 'cambiar' | 'prueba' | 'dados' | 'condicion';
 
 /** The uses of the sheet in a passage: [use, attribute or dice]. */
 export function sheetUses(text: string): [SheetUse, string][] {
@@ -336,14 +337,24 @@ export function sheetUses(text: string): [SheetUse, string][] {
 		),
 		...findSheetBlocks(text)
 			.filter(block => block.kind === 'prueba')
-			.map(block => ['prueba', block.attribute] as [SheetUse, string])
+			.map(block => ['prueba', block.attribute] as [SheetUse, string]),
+		...(text.includes('data-si')
+			? findItemGates(text)
+					.filter(gate => gate.gate === 'si')
+					.flatMap(gate =>
+						conditionReferences(gate.item).attributes.map(
+							name => ['condicion', name] as [SheetUse, string]
+						)
+					)
+			: [])
 	];
 }
 
 export const sheetUseSymbols: Record<SheetUse, string> = {
 	cambiar: '❤',
 	prueba: '🎲',
-	dados: '🎲'
+	dados: '🎲',
+	condicion: '🔀'
 };
 
 /** Previews: markers vanish, tests show their texts. */
@@ -380,6 +391,12 @@ export function textWithSheetSymbols(text: string, symbol = '') {
 
 /** Renames an attribute in the markers of passage text. */
 export function renameAttributeInText(text: string, from: string, to: string) {
+	text = text.replace(
+		/(<span\b[^>]*\bdata-si\s*=\s*")([^"]*)("[^>]*>)/gi,
+		(_, start, expression, end) =>
+			start + renameInCondition(expression, from, to, 'attribute') + end
+	);
+
 	return text.replace(
 		/<span\b[^>]*\bdata-(?:atributo|prueba)\s*=\s*"[^"]*"[^>]*>/gi,
 		tag =>

@@ -5,6 +5,7 @@ is only hidden or replaced visually, and it's revealed again whenever the
 cursor enters a token, so it can always be edited.
 */
 
+import {conditionReferences} from '../util/story-conditions';
 import CodeMirror from 'codemirror';
 import './visual-decorations.css';
 import {
@@ -232,6 +233,7 @@ const itemSymbols: Record<string, string> = {
 	requiere: '🔑',
 	excluye: '🔒',
 	inicio: '🏁',
+	si: '🔀',
 	cambiar: '❤',
 	prueba: '🎲',
 	dados: '🎲',
@@ -254,12 +256,17 @@ function itemWidget(
 				: token.text ?? '';
 	const item = token.target ?? '';
 	const isSheet = token.type === 'sheet' || token.type === 'sheetopen';
-	const checked = !['inicio', 'fin', 'dados', 'exito', 'fallo'].includes(kind);
-	const missing =
-		checked &&
-		(isSheet
-			? options.attributeExists?.(item) === false
-			: options.itemExists?.(item) === false);
+	const checked = !['inicio', 'fin', 'dados', 'exito', 'fallo', 'si'].includes(kind);
+	const references = kind === 'si' ? conditionReferences(item) : undefined;
+	const missing = references
+		? references.items.some(name => options.itemExists?.(name) === false) ||
+			references.attributes.some(
+				name => options.attributeExists?.(name) === false
+			)
+		: checked &&
+			(isSheet
+				? options.attributeExists?.(item) === false
+				: options.itemExists?.(item) === false);
 	const detail =
 		token.type === 'sheet' && kind === 'cambiar' && token.alt ? ` ${token.alt}` : '';
 	const label = closing

@@ -303,7 +303,8 @@
 						"requiere": "Solo si tiene",
 						"excluye": "Solo si NO tiene",
 						"fin": "Fin de la condición",
-						"inicio": "Inicio de partida"
+						"inicio": "Inicio de partida",
+						"si": "Solo si"
 					}
 				},
 				"sheet": {
@@ -335,8 +336,37 @@
 						"prueba": "Prueba",
 						"dados": "Dados",
 						"exito": "Si acierta",
-						"fallo": "Si falla"
+						"fallo": "Si falla",
+						"condicion": "Condición"
 					}
+				},
+				"condition": {
+					"label": "Condición",
+					"insert": "Insertar contenido condicionado",
+					"hint": "Muestra el texto o la opción seleccionados solo si se cumple lo que elijas. Combina objetos y atributos.",
+					"nothing": "Aún no hay objetos ni atributos. Créalos en «Objetos» y «Ficha».",
+					"type": "Tipo",
+					"name": "Nombre",
+					"operator": "Comparación",
+					"value": "Valor",
+					"removeRow": "Quitar condición",
+					"addRow": "Añadir otra condición",
+					"mode": "Se tiene que cumplir",
+					"modes": {
+						"y": "Todas",
+						"o": "Alguna"
+					},
+					"kinds": {
+						"tiene": "Tiene el objeto",
+						"notiene": "NO tiene el objeto",
+						"atributo": "Atributo"
+					},
+					"manual": "Escribir la condición a mano",
+					"expression": "Condición",
+					"manualHint": "Nombres entre comillas simples; && (y), || (o), ! (no), paréntesis. Ej.: 'Llave' && 'Magia' >= 8",
+					"summary": "Se muestra si: {{condition}}",
+					"invalid": "La condición no es válida.",
+					"placeholder": "texto condicionado"
 				}
 			}
 		},

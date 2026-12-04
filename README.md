@@ -45,8 +45,13 @@ Sistema de sonido independiente del formato de historia:
 - **En los pasajes:** cambiar un atributo (`-2`, `+1`, `-1d6`; una sola vez), **pruebas de atributo** (el lector pulsa, tira los dados y ve el texto de éxito o de fallo; opcionalmente resta 1 al atributo, como en las pruebas de Suerte) y **tiradas de dados** sueltas.
 - El resultado de cada prueba o tirada se recuerda si el lector vuelve al pasaje, y lo que está dentro de un resultado que no ocurrió (un objeto, un cambio) no tiene efecto.
 
+### Condiciones avanzadas (Nivel 3, primera parte)
+- **Botón «Condición»** en el editor: muestra el texto o la opción seleccionados **solo si se cumple** lo que elijas, combinando **objetos y atributos**: «tiene el objeto», «NO tiene el objeto», «atributo ≥ / ≤ / = / ≠ valor», unidos con *todas* (y) o *alguna* (o). Se pueden ocultar o mostrar apagados.
+- Para usuarios avanzados, la condición puede escribirse a mano: `'Llave' y 'Magia' ≥ 8`, `no 'Espada' o 'Suerte' ≤ 0` (también se aceptan `&&`, `||`, `!`, `>=`, `<=`, que se convierten solos).
+- Las condiciones se reevalúan al cambiar un atributo o la mochila; renombrar un objeto o atributo las actualiza, y el editor avisa (⚠) si se refieren a algo que ya no existe.
+
 ### En preparación
-Condiciones avanzadas (por ejemplo, mostrar una opción según el valor de un atributo), un bloque de combate listo para usar y sugerencias guiadas al importar un ePub para convertir progresivamente un libro-juego (siempre con revisión del autor, nunca de forma automática).
+Un bloque de combate listo para usar y sugerencias guiadas al importar un ePub para convertir progresivamente un libro-juego (siempre con revisión del autor, nunca de forma automática).
 
 ## Cómo funciona (y por qué es compatible con varios formatos)
 

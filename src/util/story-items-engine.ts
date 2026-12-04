@@ -7,6 +7,8 @@ Markers in passages:
 
 - data-objeto="dar|quitar" data-item data-id: gives or takes an item, once per
   marker, so revisiting a passage doesn't repeat it.
+- data-si="'Llave' y 'Magia' ≥ 8": shown only if the condition holds (items
+  between quotes, attributes of the character sheet compared with a number).
 - data-requiere / data-excluye="Item": the element is shown only if the reader
   has (or doesn't have) the item; data-modo="gris" shows it disabled instead
   of hiding it.
@@ -280,9 +282,169 @@ export const itemsEngineCode = `(function (J) {
 		renderPanel();
 	}
 
+	// Conditions: 'Llave' && 'Magia' >= 8 (see story-conditions).
+
+	var OPS = '\\u2265\\u2264=\\u2260';
+
+	function tokens(text) {
+		var list = [];
+		var i = 0;
+
+		while (i < text.length) {
+			var c = text.charAt(i);
+
+			if (c === ' ' || c === '\\t' || c === '\\n') {
+				i++;
+			} else if (c === "'" || c === '"') {
+				var end = text.indexOf(c, i + 1);
+
+				if (end < 0) {
+					return null;
+				}
+
+				list.push({t: 's', v: text.substring(i + 1, end)});
+				i = end + 1;
+			} else if (c >= '0' && c <= '9') {
+				var j = i;
+
+				while (j < text.length && text.charAt(j) >= '0' && text.charAt(j) <= '9') {
+					j++;
+				}
+
+				list.push({t: 'n', v: parseInt(text.substring(i, j), 10)});
+				i = j;
+			} else if (c === '(' || c === ')') {
+				list.push({t: c});
+				i++;
+			} else if (OPS.indexOf(c) >= 0) {
+				list.push({t: 'o', v: c});
+				i++;
+			} else {
+				var word = /^[a-z\\u00e1\\u00e9\\u00ed\\u00f3\\u00fa\\u00fc]+/i.exec(text.substring(i));
+
+				word = word ? word[0].toLowerCase() : '';
+
+				if (word !== 'y' && word !== 'o' && word !== 'no') {
+					return null;
+				}
+
+				list.push({t: 'o', v: word});
+				i += word.length;
+			}
+		}
+
+		return list;
+	}
+
+	function attribute(name) {
+		var sheet = window.TwineFicha;
+
+		return sheet && sheet.valor ? sheet.valor(name) : 0;
+	}
+
+	function compare(a, op, b) {
+		return op === '\\u2265' ? a >= b : op === '\\u2264' ? a <= b : op === '=' ? a === b : a !== b;
+	}
+
+	// Returns true, false or null when the condition can't be read.
+	function holds(text) {
+		var list = tokens(text);
+		var pos = 0;
+		var broken = false;
+
+		if (!list) {
+			return null;
+		}
+
+		function orExpr() {
+			var value = andExpr();
+
+			while (list[pos] && list[pos].t === 'o' && list[pos].v === 'o') {
+				pos++;
+
+				var right = andExpr();
+
+				value = value || right;
+			}
+
+			return value;
+		}
+
+		function andExpr() {
+			var value = notExpr();
+
+			while (list[pos] && list[pos].t === 'o' && list[pos].v === 'y') {
+				pos++;
+
+				var right = notExpr();
+
+				value = value && right;
+			}
+
+			return value;
+		}
+
+		function notExpr() {
+			if (list[pos] && list[pos].t === 'o' && list[pos].v === 'no') {
+				pos++;
+				return !notExpr();
+			}
+
+			return primary();
+		}
+
+		function primary() {
+			var token = list[pos];
+
+			if (!token) {
+				broken = true;
+				return false;
+			}
+
+			if (token.t === '(') {
+				pos++;
+
+				var inner = orExpr();
+
+				if (!list[pos] || list[pos].t !== ')') {
+					broken = true;
+					return false;
+				}
+
+				pos++;
+				return inner;
+			}
+
+			if (token.t !== 's') {
+				broken = true;
+				return false;
+			}
+
+			pos++;
+
+			var next = list[pos];
+
+			if (next && next.t === 'o' && OPS.indexOf(next.v) >= 0) {
+				if (!list[pos + 1] || list[pos + 1].t !== 'n') {
+					broken = true;
+					return false;
+				}
+
+				pos += 2;
+				return compare(attribute(token.v), next.v, list[pos - 1].v);
+			}
+
+			return has(token.v);
+		}
+
+		var result = orExpr();
+
+		return broken || pos !== list.length ? null : result;
+	}
+
 	function gate(element, kind) {
 		var name = element.getAttribute('data-' + kind);
-		var ok = kind === 'requiere' ? has(name) : !has(name);
+		var ok = kind === 'requiere' ? has(name) : kind === 'excluye' ? !has(name) : holds(name) !== false;
 		var gray = element.getAttribute('data-modo') === 'gris';
 
 		if (ok) {
@@ -296,14 +458,14 @@ export const itemsEngineCode = `(function (J) {
 			element.style.opacity = '0.45';
 			element.style.pointerEvents = 'none';
 			element.setAttribute('aria-disabled', 'true');
-			element.title = kind === 'requiere' ? (T.necesitas || 'Necesitas') + ': ' + name : '';
+			element.title = kind === 'requiere' ? (T.necesitas || 'Necesitas') + ': ' + name : kind === 'si' ? T.condicion || '' : '';
 		} else {
 			element.style.display = 'none';
 		}
 	}
 
 	function evaluate() {
-		var gates = document.querySelectorAll('[data-requiere],[data-excluye]');
+		var gates = document.querySelectorAll('[data-requiere],[data-excluye],[data-si]');
 
 		for (var i = 0; i < gates.length; i++) {
 			if (gates[i].hasAttribute('data-requiere')) {
@@ -312,6 +474,10 @@ export const itemsEngineCode = `(function (J) {
 
 			if (gates[i].hasAttribute('data-excluye')) {
 				gate(gates[i], 'excluye');
+			}
+
+			if (gates[i].hasAttribute('data-si')) {
+				gate(gates[i], 'si');
 			}
 		}
 	}
@@ -399,6 +565,7 @@ export const itemsEngineCode = `(function (J) {
 	}
 
 	J.tiene = has;
+	J.revisar = schedule;
 	J.reiniciar = function () {
 		state = {items: {}, hechos: {}};
 		save();

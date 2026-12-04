@@ -2,9 +2,12 @@ import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {
 	hasStartMarker,
+	itemsBlockStart,
 	scriptWithCurrentItemsEngine,
 	startMarker,
-	storyItems
+	scriptWithItems,
+	storyItems,
+	usesConditions
 } from '../../util/story-items';
 import {scriptWithCurrentSheetEngine, storySheet} from '../../util/story-sheet';
 import {
@@ -24,7 +27,7 @@ export function useItemsUpdate(story: Story) {
 	const {t} = useTranslation();
 
 	React.useEffect(() => {
-		const script = scriptWithCurrentItemsEngine(story.script, {
+		const itemTexts = {
 			mochila: t('dialogs.storyItems.texts.mochila'),
 			vacia: t('dialogs.storyItems.texts.vacia'),
 			obtenido: t('dialogs.storyItems.texts.obtenido'),
@@ -32,10 +35,22 @@ export function useItemsUpdate(story: Story) {
 			necesitas: t('dialogs.storyItems.texts.necesitas'),
 			cerrar: t('dialogs.storyItems.texts.cerrar'),
 			mapa: t('dialogs.storyItems.texts.mapa')
-		});
+		};
+		const script = scriptWithCurrentItemsEngine(story.script, itemTexts);
 
 		if (script !== undefined) {
 			dispatch(updateStory(stories, story, {script}));
+			return;
+		}
+
+		// Conditions need the items engine even if there are no items.
+
+		if (usesConditions(story) && !story.script.includes(itemsBlockStart)) {
+			dispatch(
+				updateStory(stories, story, {
+					script: scriptWithItems(story.script, [], itemTexts, [], true)
+				})
+			);
 			return;
 		}
 
@@ -59,7 +74,9 @@ export function useItemsUpdate(story: Story) {
 	const needsStart =
 		start !== undefined &&
 		!hasStartMarker(start.text) &&
-		(storyItems(story).length > 0 || storySheet(story).length > 0);
+		(storyItems(story).length > 0 ||
+			storySheet(story).length > 0 ||
+			usesConditions(story));
 
 	React.useEffect(() => {
 		if (needsStart && start) {

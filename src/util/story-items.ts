@@ -12,11 +12,16 @@ a passage doesn't give the same item twice.
 */
 
 import {Story} from '../store/stories';
+import {
+	conditionReferences,
+	normalizeCondition,
+	renameInCondition
+} from './story-conditions';
 import {itemsEngineCode} from './story-items-engine';
 
 export type ItemKind = 'objeto' | 'mapa';
 export type ItemAction = 'dar' | 'quitar';
-export type ItemGate = 'requiere' | 'excluye';
+export type ItemGate = 'requiere' | 'excluye' | 'si';
 
 export interface StoryItem {
 	/** Unique name; passages refer to the item by it. */
@@ -245,12 +250,13 @@ export function scriptWithItems(
 	script: string,
 	items: StoryItem[],
 	texts?: ItemTexts,
-	groups: ItemGroup[] = []
+	groups: ItemGroup[] = [],
+	keepEngine = false
 ) {
 	const start = script.indexOf(itemsBlockStart);
 	const end = script.indexOf(itemsBlockEnd);
 	const block =
-		items.length > 0 || groups.some(group => !group.fijo)
+		keepEngine || items.length > 0 || groups.some(group => !group.fijo)
 			? itemsBlock(items, texts, groups, parseItemsId(script))
 			: '';
 
@@ -284,11 +290,18 @@ export function scriptWithCurrentItemsEngine(
 		return undefined;
 	}
 
-	const items = parseItems(script);
+	return scriptWithItems(
+		script,
+		parseItems(script),
+		texts,
+		parseItemGroups(script),
+		true
+	);
+}
 
-	return items.length === 0
-		? undefined
-		: scriptWithItems(script, items, texts, parseItemGroups(script));
+/** Whether passages have conditions, which the items engine evaluates. */
+export function usesConditions(story: Pick<Story, 'passages'>) {
+	return story.passages.some(passage => passage.text.includes('data-si'));
 }
 
 /** Marker that gives or takes away an item, once. */
@@ -302,7 +315,10 @@ export function itemMarker(
 
 /** Opening tag of the content that depends on having (or not) an item. */
 export function itemGateOpen(gate: ItemGate, item: string, gray = false) {
-	return `<span data-${gate}="${safeItemName(item)}"${gray ? ' data-modo="gris"' : ''}>`;
+	const value =
+		gate === 'si' ? normalizeCondition(item) : safeItemName(item);
+
+	return `<span data-${gate}="${value}"${gray ? ' data-modo="gris"' : ''}>`;
 }
 
 export const itemGateClose = '</span>';
@@ -337,7 +353,7 @@ export function findItemMarkers(text: string): ItemMarker[] {
 export function findItemGates(text: string): ItemGateMarker[] {
 	const result: ItemGateMarker[] = [];
 	const gateOpen =
-		/<span\b[^>]*\bdata-(requiere|excluye)\s*=\s*"([^"]*)"[^>]*>/gi;
+		/<span\b[^>]*\bdata-(requiere|excluye|si)\s*=\s*"([^"]*)"[^>]*>/gi;
 	const tags = /<(\/?)span\b[^>]*>/gi;
 	let match: RegExpExecArray | null;
 
@@ -376,7 +392,8 @@ export function hasStartMarker(text: string) {
 /** Replaces item markers with a symbol and drops gate tags, for previews. */
 export function textWithItemSymbols(text: string, symbol = '') {
 	if (!text.includes('data-objeto') && !text.includes('data-juego') &&
-		!text.includes('data-requiere') && !text.includes('data-excluye')) {
+		!text.includes('data-requiere') && !text.includes('data-excluye') &&
+		!text.includes('data-si')) {
 		return text;
 	}
 
@@ -403,6 +420,12 @@ export function textWithItemSymbols(text: string, symbol = '') {
 
 /** Renames an item in the markers of passage text. */
 export function renameItemInText(text: string, from: string, to: string) {
+	text = text.replace(
+		/(<span\b[^>]*\bdata-si\s*=\s*")([^"]*)("[^>]*>)/gi,
+		(_, start, expression, end) =>
+			start + renameInCondition(expression, from, to, 'item') + end
+	);
+
 	return text.replace(
 		/<span\b[^>]*\bdata-(?:item|requiere|excluye)\s*=\s*"[^"]*"[^>]*>/gi,
 		tag =>
@@ -424,14 +447,21 @@ export function itemUses(text: string): [ItemUse, string][] {
 	if (
 		!text.includes('data-objeto') &&
 		!text.includes('data-requiere') &&
-		!text.includes('data-excluye')
+		!text.includes('data-excluye') &&
+		!text.includes('data-si')
 	) {
 		return [];
 	}
 
 	return [
 		...findItemMarkers(text).map(m => [m.action, m.item] as [ItemUse, string]),
-		...findItemGates(text).map(g => [g.gate, g.item] as [ItemUse, string])
+		...findItemGates(text).flatMap(g =>
+			g.gate === 'si'
+				? conditionReferences(g.item).items.map(
+						name => ['requiere', name] as [ItemUse, string]
+					)
+				: [[g.gate, g.item] as [ItemUse, string]]
+		)
 	];
 }
 
@@ -468,5 +498,6 @@ export const itemUseSymbols: Record<ItemUse, string> = {
 	dar: '🎁',
 	quitar: '🚫',
 	requiere: '🔑',
-	excluye: '🔒'
+	excluye: '🔒',
+	si: '🔀'
 };

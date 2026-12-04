@@ -26,6 +26,7 @@ import {storyTemplates, templateForPassage} from '../../util/story-templates';
 import {dialectSyntax} from '../../util/visual-markup';
 import {storySounds} from '../../util/story-sounds';
 import {storyItems} from '../../util/story-items';
+import {describeCondition} from '../../util/story-conditions';
 import {storySheet} from '../../util/story-sheet';
 
 export interface PassageEditContentsProps {
@@ -114,7 +115,9 @@ export const PassageEditContents: React.FC<
 						? kind === 'exito' || kind === 'fallo'
 							? t(`dialogs.passageEdit.visual.sheet.chips.${kind}`)
 							: `${t(`dialogs.passageEdit.visual.sheet.chips.${kind}`)}: ${item}`
-						: kind === 'inicio' || kind === 'fin'
+						: kind === 'si'
+							? `${t('dialogs.passageEdit.visual.item.chips.si')}: ${describeCondition(item)}`
+							: kind === 'inicio' || kind === 'fin'
 							? t(`dialogs.passageEdit.visual.item.chips.${kind}`)
 							: `${t(`dialogs.passageEdit.visual.item.chips.${kind}`)}: ${item}`,
 				attributeExists: attribute => attributeNames.split('\n').includes(attribute),

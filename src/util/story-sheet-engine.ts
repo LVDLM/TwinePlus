@@ -52,6 +52,12 @@ export const sheetEngineCode = `(function (F) {
 		try {
 			window.sessionStorage.setItem(key, JSON.stringify(state));
 		} catch (e) {}
+
+		// Conditions on attributes are evaluated by the items engine.
+
+		if (window.TwineObjetos && window.TwineObjetos.revisar) {
+			window.TwineObjetos.revisar();
+		}
 	}
 
 	function roll(formula) {

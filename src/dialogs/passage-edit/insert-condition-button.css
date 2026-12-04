@@ -1,0 +1,32 @@
+.insert-condition-row {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 4px;
+}
+
+.insert-condition-row input[type='number'] {
+	width: 4.5em;
+}
+
+.insert-condition-remove {
+	background: none;
+	border: none;
+	cursor: pointer;
+}
+
+.insert-condition-manual {
+	align-items: center;
+	flex-direction: row;
+	gap: 4px;
+}
+
+.insert-condition-summary {
+	font-style: italic;
+	margin: 6px 0;
+}
+
+.insert-condition-button input.invalid {
+	border-color: var(--dark-red);
+}

@@ -1,3 +1,4 @@
+import {usesConditions} from '../../util/story-items';
 import {
 	IconFolderPlus,
 	IconHighlight,
@@ -117,7 +118,8 @@ export const StoryItemsDialog: React.FC<StoryItemsDialogProps> = props => {
 						cerrar: t('dialogs.storyItems.texts.cerrar'),
 						mapa: t('dialogs.storyItems.texts.mapa')
 					},
-					groupsRef.current
+					groupsRef.current,
+					usesConditions(storyRef.current)
 				)
 			})
 		);

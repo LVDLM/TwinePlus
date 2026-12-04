@@ -300,7 +300,8 @@
 						"requiere": "Only if has",
 						"excluye": "Only if NOT has",
 						"fin": "End of condition",
-						"inicio": "Game start"
+						"inicio": "Game start",
+						"si": "Only if"
 					}
 				},
 				"sheet": {
@@ -332,8 +333,37 @@
 						"prueba": "Test",
 						"dados": "Dice",
 						"exito": "If it succeeds",
-						"fallo": "If it fails"
+						"fallo": "If it fails",
+						"condicion": "Condition"
 					}
+				},
+				"condition": {
+					"label": "Condition",
+					"insert": "Insert conditional content",
+					"hint": "Shows the selected text or option only if what you choose holds. Combine items and attributes.",
+					"nothing": "No items or attributes yet. Create them in “Items” and “Sheet”.",
+					"type": "Type",
+					"name": "Name",
+					"operator": "Comparison",
+					"value": "Value",
+					"removeRow": "Remove condition",
+					"addRow": "Add another condition",
+					"mode": "Must be met",
+					"modes": {
+						"y": "All",
+						"o": "Any"
+					},
+					"kinds": {
+						"tiene": "Has the item",
+						"notiene": "Does NOT have the item",
+						"atributo": "Attribute"
+					},
+					"manual": "Write the condition by hand",
+					"expression": "Condition",
+					"manualHint": "Names in single quotes; && (and), || (or), ! (not), parentheses. E.g.: 'Llave' && 'Magia' >= 8",
+					"summary": "Shown if: {{condition}}",
+					"invalid": "The condition isn't valid.",
+					"placeholder": "conditional text"
 				}
 			}
 		},

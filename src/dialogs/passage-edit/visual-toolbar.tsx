@@ -37,6 +37,7 @@ import {findSoundMarkers, soundMarker, SoundRole} from '../../util/story-sounds'
 import {StorySoundsDialog} from '../story-sounds';
 import {StoryItemsDialog} from '../story-items';
 import {StorySheetDialog} from '../story-sheet';
+import {InsertConditionButton} from './insert-condition-button';
 import {InsertSheetButton, SheetChoice} from './insert-sheet-button';
 import {sheetChangeMarker, sheetDiceMarker, sheetTest} from '../../util/story-sheet';
 import {InsertItemButton, InsertItemChoice} from './insert-item-button';
@@ -232,6 +233,23 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 		});
 	}
 
+	function insertCondition(condition: string, gray: boolean) {
+		run(editor => {
+			const doc = editor.getDoc();
+			const selected =
+				doc.getSelection() ||
+				t('dialogs.passageEdit.visual.condition.placeholder');
+			const open = itemGateOpen('si', condition, gray);
+			const start = doc.indexFromPos(doc.getCursor('from')) + open.length;
+
+			doc.replaceSelection(open + selected + itemGateClose, 'end');
+			doc.setSelection(
+				doc.posFromIndex(start),
+				doc.posFromIndex(start + selected.length)
+			);
+		});
+	}
+
 	function openSheet() {
 		dialogsDispatch({
 			type: 'addDialog',
@@ -362,6 +380,11 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 					disabled={disabled}
 					onInsert={insertItem}
 					onOpenLibrary={openItems}
+					story={story}
+				/>
+				<InsertConditionButton
+					disabled={disabled}
+					onInsert={insertCondition}
 					story={story}
 				/>
 				<InsertSheetButton
