@@ -38,6 +38,9 @@ export interface SheetTexts {
 	empezar: string;
 	notas: string;
 	sinNombre: string;
+	cerrar: string;
+	otros: string;
+	objetos: string;
 }
 
 export const defaultSheetTexts: SheetTexts = {
@@ -53,7 +56,10 @@ export const defaultSheetTexts: SheetTexts = {
 	nombre: 'Nombre',
 	empezar: 'Empezar aventura',
 	notas: 'Notas',
-	sinNombre: 'aventurero'
+	sinNombre: 'aventurero',
+	cerrar: 'Cerrar',
+	otros: 'Otros atributos',
+	objetos: 'Objetos'
 };
 
 /** The texts shown to readers, translated with the editor's function. */
@@ -106,6 +112,217 @@ export const adventurePreset: SheetAttribute[] = [
 	{nombre: 'Resistencia', formula: '2d6+12', tope: true},
 	{nombre: 'Suerte', formula: '1d6+6', tope: true}
 ];
+
+export type SheetPieceType =
+	| 'cabecera'
+	| 'texto'
+	| 'atributo'
+	| 'contador'
+	| 'casillas'
+	| 'objetos'
+	| 'notas'
+	| 'imagen'
+	| 'fijo';
+
+export const sheetPieceTypes: SheetPieceType[] = [
+	'cabecera',
+	'texto',
+	'atributo',
+	'contador',
+	'casillas',
+	'objetos',
+	'notas',
+	'imagen',
+	'fijo'
+];
+
+/** A block of the sheet's design. Which props matter depends on the type. */
+export interface SheetPiece {
+	id: string;
+	tipo: SheetPieceType;
+	/** Width in columns, from 1 to 12. */
+	ancho: number;
+	etiqueta?: string;
+	titulo?: string;
+	subtitulo?: string;
+	imagen?: string;
+	/** Key for the text of a "texto" block ("nombre" is the character's name). */
+	clave?: string;
+	atributo?: string;
+	/** "caja" or "linea" for attributes; "casillas" or "barra" for counters. */
+	estilo?: string;
+	cantidad?: number;
+	numeradas?: boolean;
+	redondas?: boolean;
+	grupo?: string;
+	lineas?: number;
+	filas?: number;
+	texto?: string;
+}
+
+export type SheetBorder = 'caja' | 'doble' | 'sombra' | 'marco' | 'ninguno';
+export type SheetFont = 'clasica' | 'comic' | 'retro' | 'limpia';
+
+export interface SheetTheme {
+	acento: string;
+	fondo: string;
+	tinta: string;
+	borde: SheetBorder;
+	fuente: SheetFont;
+}
+
+export interface SheetDesign {
+	tema: SheetTheme;
+	bloques: SheetPiece[];
+}
+
+export const sheetBorders: SheetBorder[] = ['caja', 'doble', 'sombra', 'marco', 'ninguno'];
+export const sheetFonts: SheetFont[] = ['clasica', 'comic', 'retro', 'limpia'];
+
+export const defaultTheme: SheetTheme = {
+	acento: '#8b1a1a',
+	fondo: '#fbf6e9',
+	tinta: '#2a2118',
+	borde: 'caja',
+	fuente: 'clasica'
+};
+
+const colorPattern = /^#[0-9a-f]{6}$/i;
+
+export function newPiece(tipo: SheetPieceType, props: Partial<SheetPiece> = {}): SheetPiece {
+	const base: Record<SheetPieceType, Partial<SheetPiece>> = {
+		cabecera: {ancho: 12, titulo: ''},
+		texto: {ancho: 6, etiqueta: ''},
+		atributo: {ancho: 4, estilo: 'caja'},
+		contador: {ancho: 6, estilo: 'casillas'},
+		casillas: {ancho: 6, cantidad: 10, numeradas: true, redondas: true},
+		objetos: {ancho: 6, lineas: 4},
+		notas: {ancho: 12, filas: 5},
+		imagen: {ancho: 6},
+		fijo: {ancho: 12, texto: ''}
+	};
+
+	return {id: newMarkerId(), tipo, ancho: 12, ...base[tipo], ...props};
+}
+
+/** The design of a story whose author hasn't made one: a simple sheet. */
+export function defaultDesign(
+	attributes: SheetAttribute[],
+	texts: SheetTexts = defaultSheetTexts
+): SheetDesign {
+	const width = attributes.length > 0 && attributes.length <= 3 ? 4 : 6;
+
+	return {
+		tema: {...defaultTheme},
+		bloques: [
+			newPiece('cabecera', {titulo: texts.hoja}),
+			newPiece('texto', {etiqueta: texts.nombre, clave: 'nombre', ancho: 12}),
+			...attributes.map(a => newPiece('atributo', {atributo: a.nombre, ancho: width})),
+			newPiece('objetos', {etiqueta: texts.objetos}),
+			newPiece('notas', {etiqueta: texts.notas, ancho: 6})
+		]
+	};
+}
+
+function cleanText(value: unknown, max = 400) {
+	return typeof value === 'string' ? value.substring(0, max) : undefined;
+}
+
+function cleanPiece(raw: Partial<SheetPiece>): SheetPiece | undefined {
+	if (!raw || !sheetPieceTypes.includes(raw.tipo as SheetPieceType)) {
+		return undefined;
+	}
+
+	const number = (value: unknown, min: number, max: number) =>
+		typeof value === 'number' && isFinite(value)
+			? Math.max(min, Math.min(max, Math.round(value)))
+			: undefined;
+	const piece: SheetPiece = {
+		id: cleanText(raw.id, 40) || newMarkerId(),
+		tipo: raw.tipo as SheetPieceType,
+		ancho: number(raw.ancho, 1, 12) ?? 12
+	};
+	const texts = ['etiqueta', 'titulo', 'subtitulo', 'clave', 'atributo', 'estilo', 'grupo', 'texto'] as const;
+
+	for (const key of texts) {
+		const value = cleanText(raw[key], key === 'texto' ? 2000 : 200);
+
+		if (value !== undefined) {
+			piece[key] = value;
+		}
+	}
+
+	if (typeof raw.imagen === 'string') {
+		piece.imagen = raw.imagen;
+	}
+
+	for (const [key, min, max] of [['cantidad', 1, 60], ['lineas', 1, 30], ['filas', 2, 30]] as const) {
+		const value = number(raw[key], min, max);
+
+		if (value !== undefined) {
+			piece[key] = value;
+		}
+	}
+
+	for (const key of ['numeradas', 'redondas'] as const) {
+		if (typeof raw[key] === 'boolean') {
+			piece[key] = raw[key];
+		}
+	}
+
+	return piece;
+}
+
+export function cleanDesign(raw: Partial<SheetDesign> | undefined): SheetDesign | undefined {
+	if (!raw || !Array.isArray(raw.bloques)) {
+		return undefined;
+	}
+
+	const theme = (raw.tema ?? {}) as Partial<SheetTheme>;
+
+	return {
+		tema: {
+			acento: colorPattern.test(theme.acento ?? '') ? (theme.acento as string) : defaultTheme.acento,
+			fondo: colorPattern.test(theme.fondo ?? '') ? (theme.fondo as string) : defaultTheme.fondo,
+			tinta: colorPattern.test(theme.tinta ?? '') ? (theme.tinta as string) : defaultTheme.tinta,
+			borde: sheetBorders.includes(theme.borde as SheetBorder) ? (theme.borde as SheetBorder) : defaultTheme.borde,
+			fuente: sheetFonts.includes(theme.fuente as SheetFont) ? (theme.fuente as SheetFont) : defaultTheme.fuente
+		},
+		bloques: raw.bloques
+			.map(piece => cleanPiece(piece))
+			.filter((piece): piece is SheetPiece => piece !== undefined)
+	};
+}
+
+function designStatement(design: SheetDesign) {
+	// Embedded images are long, so data URIs are split over short lines of the
+	// script (a backslash at the end of a line continues a string).
+
+	const text = json(design).replace(/"data:[^"]*"/g, uri =>
+		(uri.match(/.{1,160}/g) as string[]).join('\\\n')
+	);
+
+	return `window.TwineFicha.diseno = ${text};`;
+}
+
+export function parseDesign(script: string): SheetDesign | undefined {
+	const match = /^window\.TwineFicha\.diseno = (\{[\s\S]*?\});$/m.exec(
+		blockOf(script) ?? ''
+	);
+
+	if (!match) {
+		return undefined;
+	}
+
+	try {
+		return cleanDesign(JSON.parse(match[1].replace(/\\\n/g, '')));
+	} catch {
+		return undefined;
+	}
+}
+
+export const storySheetDesign = (story: Pick<Story, 'script'>) =>
+	parseDesign(story.script) ?? defaultDesign(parseSheet(story.script));
 
 function json(value: unknown) {
 	return JSON.stringify(value).replace(/<\//g, '<\\/');
@@ -190,7 +407,8 @@ export function sheetBlock(
 	testDice = defaultTestDice,
 	texts: SheetTexts = defaultSheetTexts,
 	id = newMarkerId() + newMarkerId(),
-	creation = true
+	creation = true,
+	design: SheetDesign = defaultDesign(attributes, texts)
 ) {
 	return [
 		sheetBlockStart,
@@ -198,6 +416,7 @@ export function sheetBlock(
 		`window.TwineFicha.prueba = ${json(testDice)};`,
 		`window.TwineFicha.creacion = ${creation};`,
 		`window.TwineFicha.atributos = ${json(attributes)};`,
+		designStatement(design),
 		sheetEngineCode,
 		sheetBlockEnd
 	].join('\n');
@@ -209,13 +428,21 @@ export function scriptWithSheet(
 	attributes: SheetAttribute[],
 	testDice?: string,
 	texts?: SheetTexts,
-	creation = parseCreation(script)
+	creation = parseCreation(script),
+	design: SheetDesign | undefined = parseDesign(script)
 ) {
 	const start = script.indexOf(sheetBlockStart);
 	const end = script.indexOf(sheetBlockEnd);
 	const block =
 		attributes.length > 0
-			? sheetBlock(attributes, testDice, texts, parseSheetId(script), creation)
+			? sheetBlock(
+				attributes,
+				testDice,
+				texts,
+				parseSheetId(script),
+				creation,
+				design ?? defaultDesign(attributes, texts)
+			)
 			: '';
 
 	if (start !== -1 && end !== -1 && end > start) {

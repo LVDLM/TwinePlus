@@ -1,5 +1,9 @@
 import {
 	adventurePreset,
+	cleanDesign,
+	defaultDesign,
+	newPiece,
+	parseDesign,
 	findSheetBlocks,
 	findSheetMarkers,
 	formulaRange,
@@ -89,7 +93,11 @@ describe('story sheet', () => {
 
 		expect(old).not.toBe(current);
 		expect(scriptWithCurrentSheetEngine(current)).toBeUndefined();
-		expect(scriptWithCurrentSheetEngine(old)).toBe(current);
+		const rebuilt = scriptWithCurrentSheetEngine(old) as string;
+
+		expect(scriptWithCurrentSheetEngine(rebuilt)).toBeUndefined();
+		expect(parseDesign(rebuilt)).toEqual(parseDesign(current));
+		expect(parseSheet(rebuilt)).toEqual(adventurePreset);
 	});
 
 	it('remembers whether the reader fills in the sheet', () => {
@@ -107,5 +115,45 @@ describe('story sheet', () => {
 		expect(findSheetMarkers(text).map(m => m.kind)).toEqual(['nombre']);
 		expect(textWithSheetSymbols(text)).toBe('Hola, ….');
 		expect(sheetUsage({passages: [{text}]} as any).size).toBe(0);
+	});
+
+	it('stores the design with the sheet and reads it back', () => {
+		const design = defaultDesign(adventurePreset);
+		const image = `data:image/png;base64,${'QUJD'.repeat(300)}`;
+
+		design.bloques.push(newPiece('imagen', {imagen: image}));
+
+		const script = scriptWithSheet('var x;', adventurePreset, '2d6', undefined, true, design);
+
+		expect(parseDesign(script)).toEqual(design);
+		expect(/(QUJD){45,}/.test(script)).toBe(false);
+		expect(() => new Function(script)).not.toThrow();
+		expect(parseSheet(script)).toEqual(adventurePreset);
+	});
+
+	it('keeps the design when attributes change and builds one if missing', () => {
+		const first = scriptWithSheet('', adventurePreset);
+		const design = parseDesign(first);
+
+		expect(design?.bloques.some(b => b.tipo === 'atributo')).toBe(true);
+		expect(parseDesign(scriptWithSheet(first, [adventurePreset[0]]))).toEqual(design);
+		expect(parseDesign('var x;')).toBeUndefined();
+	});
+
+	it('cleans designs from damaged scripts', () => {
+		const cleaned = cleanDesign({
+			tema: {acento: 'red', borde: 'raro'} as never,
+			bloques: [
+				{tipo: 'nada'} as never,
+				{id: 'a', tipo: 'casillas', ancho: 99, cantidad: -4} as never
+			]
+		});
+
+		expect(cleaned?.tema.acento).toBe('#8b1a1a');
+		expect(cleaned?.tema.borde).toBe('caja');
+		expect(cleaned?.bloques).toEqual([
+			{id: 'a', tipo: 'casillas', ancho: 12, cantidad: 1}
+		]);
+		expect(cleanDesign(undefined)).toBeUndefined();
 	});
 });

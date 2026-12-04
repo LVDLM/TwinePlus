@@ -42,9 +42,16 @@ Sistema de sonido independiente del formato de historia:
 ### Hoja de personaje y dados (Nivel 2)
 - **Ficha de personaje** (botón *Ficha*): define atributos con una fórmula de valor inicial (`1d6+6`, `2d6+12` o un número fijo) y un tope opcional (no superar el valor inicial). Incluye el preset de «Aventura sin fin» (Destreza, Resistencia, Suerte).
 - **Ficha en blanco que rellena el lector:** al empezar la historia aparece la pantalla «Crea tu personaje»: el lector escribe su nombre y, para cada atributo, pulsa «🎲 Tirar» las veces que quiera (se confía en su honestidad, como en el papel) o escribe el valor a mano. El autor puede desactivar esta pantalla en el diálogo de la ficha y entonces los atributos se tiran solos.
-- El atributo actual y el inicial se muestran en el panel **Hoja de Aventura** (botón 📋), junto con el nombre y un recuadro de **notas** que el lector puede usar libremente. El texto puede incluir el nombre del personaje con la opción «Nombre del personaje» del botón *Ficha*.
+- El atributo actual y el inicial se muestran en la **Hoja de Aventura** (botón 📋), con el diseño que haya hecho el autor. El texto puede incluir el nombre del personaje con la opción «Nombre del personaje» del botón *Ficha*.
 - **En los pasajes:** cambiar un atributo (`-2`, `+1`, `-1d6`; una sola vez), **pruebas de atributo** (el lector pulsa, tira los dados y ve el texto de éxito o de fallo; opcionalmente resta 1 al atributo, como en las pruebas de Suerte) y **tiradas de dados** sueltas.
 - El resultado de cada prueba o tirada se recuerda si el lector vuelve al pasaje, y lo que está dentro de un resultado que no ocurrió (un objeto, un cambio) no tiene efecto.
+
+### Diseñador de fichas de personaje
+El autor diseña la ficha que necesita su juego, con el aspecto de las hojas de aventura clásicas, en la pestaña **«Diseño de la ficha»** del diálogo *Ficha*:
+- **Bloques** que se ordenan, se anchan o estrechan en una rejilla de 12 columnas (en móvil se apilan): cabecera con título e imagen, campos de texto (nombre, identidad secreta…), atributos (en caja o en línea), contadores (casillas o barra), casillas marcables (misiones 1–10, provisiones), listas de objetos filtradas por grupo (equipo, armas, tesoros…), notas, imágenes y texto fijo.
+- **Aspecto:** colores principal, de fondo y de texto, estilo de borde (caja, doble, sombra, marco, ninguno) y familia de letra (clásica, cómic, máquina de escribir, limpia), con **vista previa** en directo, al crear y jugando.
+- **Cuatro plantillas** de partida con decoración propia: fantasía clásica, superhéroes, ciencia ficción y rol moderno. Al aplicarlas se crean los atributos que necesitan.
+- La misma ficha se usa en la **pantalla de creación** (el lector escribe su nombre y rellena los atributos, tirando los dados o escribiendo el valor) y en el **panel de juego** (valores vivos, casillas y notas que el lector puede marcar y escribir, y los objetos que lleva). Los atributos numéricos solo cambian por lo que ocurre en la historia.
 
 ### Condiciones avanzadas (Nivel 3, primera parte)
 - **Botón «Condición»** en el editor: muestra el texto o la opción seleccionados **solo si se cumple** lo que elijas, combinando **objetos y atributos**: «tiene el objeto», «NO tiene el objeto», «atributo ≥ / ≤ / = / ≠ valor», unidos con *todas* (y) o *alguna* (o). Se pueden ocultar o mostrar apagados.

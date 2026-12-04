@@ -19,21 +19,29 @@ import {safeItemName} from '../../util/story-items';
 import {soundSupport} from '../../util/story-sounds';
 import {
 	adventurePreset,
+	defaultDesign,
 	defaultTestDice,
 	formulaRange,
 	isValidFormula,
 	parseTestDice,
 	parseCreation,
+	parseDesign,
 	passagesWithSheet,
 	renameAttributeInText,
 	scriptWithSheet,
 	SheetAttribute,
+	SheetDesign,
 	sheetTextsFrom,
 	sheetUsage,
 	storySheet,
 	uniqueAttributeName
 } from '../../util/story-sheet';
+import {
+	SheetTemplateId,
+	sheetTemplate
+} from '../../util/story-sheet-templates';
 import {TrackName} from '../story-sounds/story-sounds';
+import {SheetDesigner} from './sheet-designer';
 import './story-sheet.css';
 
 export interface StorySheetDialogProps
@@ -49,6 +57,12 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	const [attributes, setAttributes] = React.useState(() => storySheet(story));
 	const [testDice, setTestDice] = React.useState(() => parseTestDice(story.script));
 	const [creation, setCreation] = React.useState(() => parseCreation(story.script));
+	const [design, setDesign] = React.useState<SheetDesign>(
+		() =>
+			parseDesign(story.script) ??
+			defaultDesign(storySheet(story), sheetTextsFrom(t))
+	);
+	const [tab, setTab] = React.useState<'attributes' | 'design'>('attributes');
 	const [message, setMessage] = React.useState<string>();
 	const [highlighted, setHighlighted] = React.useState<number>();
 	const [nameDraft, setNameDraft] = React.useState('');
@@ -57,6 +71,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	const attributesRef = React.useRef(attributes);
 	const diceRef = React.useRef(testDice);
 	const creationRef = React.useRef(creation);
+	const designRef = React.useRef(design);
 	const usage = sheetUsage(story);
 	const support = soundSupport(story.storyFormat, story.storyFormatVersion);
 
@@ -64,6 +79,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	attributesRef.current = attributes;
 	diceRef.current = testDice;
 	creationRef.current = creation;
+	designRef.current = design;
 
 	const save = React.useCallback(() => {
 		dispatch(
@@ -73,7 +89,8 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 					attributesRef.current.filter(a => isValidFormula(a.formula)),
 					isValidFormula(diceRef.current) ? diceRef.current : defaultTestDice,
 					sheetTextsFrom(t),
-					creationRef.current
+					creationRef.current,
+					designRef.current
 				)
 			})
 		);
@@ -91,7 +108,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 		const timeout = window.setTimeout(() => saveRef.current(), 400);
 
 		return () => window.clearTimeout(timeout);
-	}, [attributes, testDice, creation]);
+	}, [attributes, testDice, creation, design]);
 	React.useEffect(
 		() => () => {
 			if (dirty.current) {
@@ -104,6 +121,21 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	function change(next: SheetAttribute[]) {
 		dirty.current = true;
 		setAttributes(next);
+	}
+
+	function changeDesign(next: SheetDesign) {
+		dirty.current = true;
+		setDesign(next);
+	}
+
+	function applyTemplate(id: SheetTemplateId) {
+		const template = sheetTemplate(id, key => t(key));
+		const missing = template.attributes.filter(
+			a => !attributes.some(b => b.nombre.toLowerCase() === a.nombre.toLowerCase())
+		);
+
+		change([...attributes, ...missing]);
+		changeDesign(template.design);
 	}
 
 	function update(name: string, props: Partial<SheetAttribute>) {
@@ -166,6 +198,12 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 		}
 
 		update(oldName, {nombre: name});
+		changeDesign({
+			...designRef.current,
+			bloques: designRef.current.bloques.map(piece =>
+				piece.atributo === oldName ? {...piece, atributo: name} : piece
+			)
+		});
 		return true;
 	}
 
@@ -179,8 +217,34 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 			{...other}
 			className="story-sheet-dialog"
 			headerLabel={t('dialogs.storySheet.title')}
+			maximizable
 		>
 			<div className="story-sheet-content">
+				<div className="story-sheet-tabs" role="tablist">
+					{(['attributes', 'design'] as const).map(name => (
+						<button
+							aria-selected={tab === name}
+							className={tab === name ? 'active' : ''}
+							key={name}
+							onClick={() => setTab(name)}
+							role="tab"
+							type="button"
+						>
+							{t(`dialogs.storySheet.tabs.${name}`)}
+						</button>
+					))}
+				</div>
+				{tab === 'design' && (
+					<SheetDesigner
+						attributes={attributes}
+						design={design}
+						onApplyTemplate={applyTemplate}
+						onChange={changeDesign}
+						story={story}
+						texts={sheetTextsFrom(t)}
+					/>
+				)}
+				{tab === 'attributes' && <>
 				<p>{t('dialogs.storySheet.intro')}</p>
 				<p className="story-sheet-support">
 					{t(`dialogs.storySheet.support.${support}`, {
@@ -322,6 +386,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 					})}
 				</ul>
 				<p className="story-sheet-hint">{t('dialogs.storySheet.startNote')}</p>
+				</>}
 			</div>
 		</DialogCard>
 	);

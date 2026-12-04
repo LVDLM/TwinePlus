@@ -24,14 +24,17 @@ Markers inside content that is hidden (a result that didn't happen) don't take
 effect until it is shown.
 */
 
+import {sheetRendererCode} from './story-sheet-renderer';
+
 export const sheetEngineCode = `(function (F) {
+${sheetRendererCode}
+
 	var T = F.textos || {};
 	var key = 'twine-ficha-' + F.id;
-	var state = {atr: null, hechos: {}, nombre: '', notas: '', listo: true};
+	var state = {atr: null, hechos: {}, nombre: '', campos: {}, marcas: {}, listo: true};
 	var creating = null;
-	var notesBox = null;
-	var listBox = null;
-	var titleBox = null;
+	var sheetHost = null;
+	var draft = {};
 	var button = null;
 	var panel = null;
 	var toast = null;
@@ -44,7 +47,8 @@ export const sheetEngineCode = `(function (F) {
 		if (saved && saved.atr && saved.hechos) {
 			state = saved;
 			state.nombre = state.nombre || '';
-			state.notas = state.notas || '';
+			state.campos = state.campos || {};
+			state.marcas = state.marcas || {};
 		}
 	} catch (e) {}
 
@@ -105,7 +109,8 @@ export const sheetEngineCode = `(function (F) {
 	function newGame() {
 		var blank = F.creacion !== false;
 
-		state = {atr: {}, hechos: {}, nombre: '', notas: '', listo: !blank};
+		state = {atr: {}, hechos: {}, nombre: '', campos: {}, marcas: {}, listo: !blank};
+		draft = {};
 
 		for (var i = 0; i < F.atributos.length; i++) {
 			var value = blank ? 0 : Math.max(0, roll(F.atributos[i].formula));
@@ -120,46 +125,108 @@ export const sheetEngineCode = `(function (F) {
 		}
 	}
 
+	function design() {
+		return F.diseno || {tema: {}, bloques: []};
+	}
+
+	// The items the reader has, with their library data, for the sheet.
+
+	function ownedItems() {
+		var items = window.TwineObjetos;
+
+		if (!items || !items.estado) {
+			return [];
+		}
+
+		var result = [];
+
+		items.estado().items.forEach(function (name) {
+			var found = {nombre: name, grupo: '', tipo: 'objeto'};
+
+			for (var i = 0; i < items.items.length; i++) {
+				if (items.items[i].nombre === name) {
+					found = items.items[i];
+				}
+			}
+
+			result.push(found);
+		});
+
+		return result;
+	}
+
+	function saveQuiet() {
+		try {
+			window.sessionStorage.setItem(key, JSON.stringify(state));
+		} catch (e) {}
+	}
+
+	function sheetData(mode) {
+		ensure();
+
+		return {
+			modo: mode,
+			valores: state.atr,
+			borrador: draft,
+			nombre: state.nombre,
+			campos: state.campos,
+			marcas: state.marcas,
+			objetos: ownedItems()
+		};
+	}
+
+	function hooks(onChange) {
+		return {
+			onValor: function (name, text) {
+				draft[name] = text;
+
+				if (onChange) {
+					onChange();
+				}
+			},
+			tirar: function (name) {
+				var attribute = find(name);
+
+				return Math.max(0, roll(attribute ? attribute.formula : 0));
+			},
+			onCampo: function (name, text) {
+				if (name === 'nombre') {
+					state.nombre = text;
+				} else {
+					state.campos[name] = text;
+				}
+
+				saveQuiet();
+				schedule();
+			},
+			onMarca: function (id, list) {
+				state.marcas[id] = list;
+				saveQuiet();
+			}
+		};
+	}
+
 	function showCreation() {
 		if (creating || !document.body) {
 			return;
 		}
 
 		var overlay = document.createElement('div');
-		var box = document.createElement('div');
-		var title = document.createElement('strong');
-		var nameLabel = document.createElement('label');
-		var nameInput = document.createElement('input');
-		var inputs = {};
+		var card = document.createElement('div');
+		var host = document.createElement('div');
 		var start = document.createElement('button');
 
 		overlay.className = 'twine-ficha-creacion';
 		overlay.setAttribute(
 			'style',
 			'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483002;background:rgba(0,0,0,.82);' +
-				'display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto'
+				'display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto'
 		);
-		box.setAttribute(
-			'style',
-			'background:#fff;color:#222;border-radius:10px;padding:18px 20px;max-width:min(420px,95vw);' +
-				'width:100%;font:15px sans-serif;max-height:95vh;overflow:auto'
-		);
-		title.textContent = T.crear || 'Crea tu personaje';
-		title.setAttribute('style', 'display:block;font-size:19px;margin-bottom:12px');
-		box.appendChild(title);
-
-		nameLabel.setAttribute('style', 'display:block;margin-bottom:12px');
-		nameLabel.appendChild(document.createTextNode(T.nombre || 'Nombre'));
-		nameInput.type = 'text';
-		nameInput.maxLength = 40;
-		nameInput.value = state.nombre || '';
-		nameInput.setAttribute('style', 'display:block;width:100%;box-sizing:border-box;font:inherit;padding:4px 6px');
-		nameLabel.appendChild(nameInput);
-		box.appendChild(nameLabel);
+		card.setAttribute('style', 'width:100%;max-width:760px;margin:auto');
 
 		function ready() {
-			for (var key in inputs) {
-				if (!/^[0-9]+$/.test(inputs[key].value.replace(/\\s+/g, ''))) {
+			for (var i = 0; i < F.atributos.length; i++) {
+				if (!/^[0-9]+$/.test(String(draft[F.atributos[i].nombre] || '').replace(/\\s+/g, ''))) {
 					return false;
 				}
 			}
@@ -172,38 +239,15 @@ export const sheetEngineCode = `(function (F) {
 			start.style.opacity = start.disabled ? '.5' : '1';
 		}
 
-		F.atributos.forEach(function (attribute) {
-			var row = document.createElement('div');
-			var label = document.createElement('span');
-			var input = document.createElement('input');
-			var dice = makeButton('\\u{1F3B2} ' + (T.tirar || 'Tirar'), function () {
-				input.value = String(Math.max(0, roll(attribute.formula)));
-				refresh();
-			});
+		var creationHooks = hooks(refresh);
 
-			row.setAttribute('style', 'display:flex;align-items:center;gap:8px;margin:6px 0');
-			label.textContent = attribute.nombre;
-			label.setAttribute('style', 'flex:1');
-			label.title = attribute.formula;
-			input.type = 'number';
-			input.min = '0';
-			input.setAttribute('aria-label', attribute.nombre);
-			input.setAttribute('style', 'width:4.5em;font:inherit;padding:3px 6px');
-			input.oninput = refresh;
-			inputs[attribute.nombre] = input;
-			dice.title = attribute.formula;
-			row.appendChild(label);
-			row.appendChild(input);
-			row.appendChild(dice);
-			box.appendChild(row);
-		});
-
+		twineFichaRender(host, design(), F.atributos, sheetData('crear'), creationHooks, T);
 		start.type = 'button';
 		start.textContent = T.empezar || 'Empezar aventura';
 		start.setAttribute(
 			'style',
-			'display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:8px;border:none;border-radius:6px;' +
-				'background:#2b6cb0;color:#fff;font:inherit;cursor:pointer'
+			'display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:12px;border:none;' +
+				'border-radius:8px;background:#2b6cb0;color:#fff;font:bold 16px sans-serif;cursor:pointer'
 		);
 		start.onclick = function () {
 			if (!ready()) {
@@ -211,20 +255,22 @@ export const sheetEngineCode = `(function (F) {
 			}
 
 			F.atributos.forEach(function (attribute) {
-				var value = parseInt(inputs[attribute.nombre].value, 10);
+				var value = parseInt(draft[attribute.nombre], 10);
 
 				state.atr[attribute.nombre] = {ini: value, act: value};
 			});
-			state.nombre = nameInput.value.replace(/^\\s+|\\s+$/g, '');
+			state.nombre = state.nombre.replace(/^\\s+|\\s+$/g, '');
 			state.listo = true;
+			draft = {};
 			save();
 			document.body.removeChild(overlay);
 			creating = null;
 			say((T.personaje || 'Tu personaje') + ': ' + summary());
 			schedule();
 		};
-		box.appendChild(start);
-		overlay.appendChild(box);
+		card.appendChild(host);
+		card.appendChild(start);
+		overlay.appendChild(card);
 		document.body.appendChild(overlay);
 		creating = overlay;
 		refresh();
@@ -313,25 +359,20 @@ export const sheetEngineCode = `(function (F) {
 			return;
 		}
 
-		ensure();
-		titleBox.textContent =
-			(T.hoja || 'Hoja de Aventura') + (state.nombre ? ': ' + state.nombre : '');
-		listBox.innerHTML = '';
+		// Don't redraw while the reader is typing in the sheet.
 
-		F.atributos.forEach(function (attribute) {
-			var entry = state.atr[attribute.nombre];
-			var row = document.createElement('div');
-			var name = document.createElement('span');
-			var amount = document.createElement('span');
+		if (sheetHost.contains(document.activeElement) && document.activeElement !== document.body) {
+			return;
+		}
 
-			row.setAttribute('style', 'display:flex;justify-content:space-between;gap:16px;padding:2px 0');
-			name.textContent = attribute.nombre;
-			amount.textContent = entry.act + ' / ' + entry.ini;
-			amount.setAttribute('style', 'font-variant-numeric:tabular-nums');
-			row.appendChild(name);
-			row.appendChild(amount);
-			listBox.appendChild(row);
-		});
+		twineFichaRender(sheetHost, design(), F.atributos, sheetData('juego'), hooks(), T);
+	}
+
+	function closePanel() {
+		if (panel) {
+			panel.parentNode.removeChild(panel);
+			panel = null;
+		}
 	}
 
 	function openPanel() {
@@ -339,41 +380,34 @@ export const sheetEngineCode = `(function (F) {
 		panel.className = 'twine-ficha-panel';
 		panel.setAttribute(
 			'style',
-			'position:fixed;left:12px;bottom:56px;z-index:2147483000;padding:10px 12px;' +
-				'border:1px solid rgba(255,255,255,.4);border-radius:10px;background:rgba(20,20,20,.92);' +
-				'color:#fff;font:14px sans-serif;min-width:220px;max-width:min(320px,80vw);' +
-				'max-height:60vh;overflow:auto'
+			'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483001;background:rgba(0,0,0,.6);' +
+				'display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto'
 		);
-		titleBox = document.createElement('strong');
-		titleBox.setAttribute('style', 'display:block;margin-bottom:6px');
-		listBox = document.createElement('div');
-		panel.appendChild(titleBox);
-		panel.appendChild(listBox);
-
-		var label = document.createElement('label');
-
-		label.setAttribute('style', 'display:block;margin-top:8px');
-		label.appendChild(document.createTextNode(T.notas || 'Notas'));
-		notesBox = document.createElement('textarea');
-		notesBox.rows = 4;
-		notesBox.value = state.notas || '';
-		notesBox.setAttribute(
-			'style',
-			'display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;padding:4px;' +
-				'background:#fff;color:#222;border-radius:4px;border:1px solid #888;resize:vertical'
-		);
-		notesBox.oninput = function () {
-			state.notas = notesBox.value;
-
-			try {
-				window.sessionStorage.setItem(key, JSON.stringify(state));
-			} catch (e) {}
+		panel.onclick = function (event) {
+			if (event.target === panel) {
+				closePanel();
+			}
 		};
-		label.appendChild(notesBox);
-		panel.appendChild(label);
+
+		var card = document.createElement('div');
+		var close = document.createElement('button');
+
+		card.setAttribute('style', 'width:100%;max-width:760px;margin:auto;position:relative');
+		close.type = 'button';
+		close.className = 'twine-ficha-cerrar';
+		close.textContent = '\\u00D7 ' + (T.cerrar || 'Cerrar');
+		close.setAttribute(
+			'style',
+			'display:block;margin:0 0 8px auto;padding:6px 12px;border:1px solid rgba(255,255,255,.5);' +
+				'border-radius:16px;background:rgba(20,20,20,.85);color:#fff;font:14px sans-serif;cursor:pointer'
+		);
+		close.onclick = closePanel;
+		sheetHost = document.createElement('div');
+		card.appendChild(close);
+		card.appendChild(sheetHost);
+		panel.appendChild(card);
 		document.body.appendChild(panel);
 		renderPanel();
-		placeButton();
 	}
 
 	function placeButton() {
@@ -385,10 +419,6 @@ export const sheetEngineCode = `(function (F) {
 		}
 
 		button.style.left = left + 'px';
-
-		if (panel) {
-			panel.style.left = left + 'px';
-		}
 	}
 
 	function updateButton() {
@@ -404,8 +434,7 @@ export const sheetEngineCode = `(function (F) {
 			);
 			button.onclick = function () {
 				if (panel) {
-					panel.parentNode.removeChild(panel);
-					panel = null;
+					closePanel();
 					return;
 				}
 
