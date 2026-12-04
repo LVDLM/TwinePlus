@@ -4,6 +4,7 @@ import {
 	findSheetMarkers,
 	formulaRange,
 	isValidFormula,
+	parseCreation,
 	parseSheet,
 	parseTestDice,
 	passagesWithSheet,
@@ -12,6 +13,7 @@ import {
 	scriptWithSheet,
 	sheetChangeMarker,
 	sheetDiceMarker,
+	sheetNameMarker,
 	sheetTest,
 	sheetUsage,
 	textWithSheetSymbols
@@ -88,5 +90,22 @@ describe('story sheet', () => {
 		expect(old).not.toBe(current);
 		expect(scriptWithCurrentSheetEngine(current)).toBeUndefined();
 		expect(scriptWithCurrentSheetEngine(old)).toBe(current);
+	});
+
+	it('remembers whether the reader fills in the sheet', () => {
+		const script = scriptWithSheet('', adventurePreset);
+
+		expect(parseCreation(script)).toBe(true);
+		expect(parseCreation(scriptWithSheet(script, adventurePreset, '2d6', undefined, false))).toBe(false);
+		expect(parseCreation('var x;')).toBe(true);
+		expect(() => new Function(scriptWithSheet('', adventurePreset, '2d6', undefined, false))).not.toThrow();
+	});
+
+	it('finds the name marker and keeps it out of the usage counts', () => {
+		const text = `Hola, ${sheetNameMarker()}.`;
+
+		expect(findSheetMarkers(text).map(m => m.kind)).toEqual(['nombre']);
+		expect(textWithSheetSymbols(text)).toBe('Hola, ….');
+		expect(sheetUsage({passages: [{text}]} as any).size).toBe(0);
 	});
 });

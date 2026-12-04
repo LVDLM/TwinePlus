@@ -15,7 +15,10 @@ and kept in the session storage. Markers in passages:
   attribute, the inner data-resultado="exito" is shown; otherwise the
   data-resultado="fallo". data-gasta takes 1 point from the attribute after.
 - data-dados="2d6" data-id: a button that rolls dice and shows the result.
-- data-juego="inicio": the start of the story; rolls a new character.
+- data-jugador="nombre": replaced with the name the reader gave the character.
+- data-juego="inicio": the start of the story; the reader fills in a blank sheet
+  (name, and each attribute rolled with a button or typed, as often as they
+  like), unless the author turned that off and the dice are rolled for them.
 
 Markers inside content that is hidden (a result that didn't happen) don't take
 effect until it is shown.
@@ -24,7 +27,11 @@ effect until it is shown.
 export const sheetEngineCode = `(function (F) {
 	var T = F.textos || {};
 	var key = 'twine-ficha-' + F.id;
-	var state = {atr: null, hechos: {}};
+	var state = {atr: null, hechos: {}, nombre: '', notas: '', listo: true};
+	var creating = null;
+	var notesBox = null;
+	var listBox = null;
+	var titleBox = null;
 	var button = null;
 	var panel = null;
 	var toast = null;
@@ -36,6 +43,8 @@ export const sheetEngineCode = `(function (F) {
 
 		if (saved && saved.atr && saved.hechos) {
 			state = saved;
+			state.nombre = state.nombre || '';
+			state.notas = state.notas || '';
 		}
 	} catch (e) {}
 
@@ -90,21 +99,144 @@ export const sheetEngineCode = `(function (F) {
 		return null;
 	}
 
+	// A new game starts with a blank sheet that the reader fills in (unless the
+	// author turned that off, and then the dice are rolled for them).
+
 	function newGame() {
-		state = {atr: {}, hechos: {}};
+		var blank = F.creacion !== false;
+
+		state = {atr: {}, hechos: {}, nombre: '', notas: '', listo: !blank};
 
 		for (var i = 0; i < F.atributos.length; i++) {
-			var value = Math.max(0, roll(F.atributos[i].formula));
+			var value = blank ? 0 : Math.max(0, roll(F.atributos[i].formula));
 
 			state.atr[F.atributos[i].nombre] = {ini: value, act: value};
 		}
 
 		save();
+
+		if (blank) {
+			showCreation();
+		}
+	}
+
+	function showCreation() {
+		if (creating || !document.body) {
+			return;
+		}
+
+		var overlay = document.createElement('div');
+		var box = document.createElement('div');
+		var title = document.createElement('strong');
+		var nameLabel = document.createElement('label');
+		var nameInput = document.createElement('input');
+		var inputs = {};
+		var start = document.createElement('button');
+
+		overlay.className = 'twine-ficha-creacion';
+		overlay.setAttribute(
+			'style',
+			'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483002;background:rgba(0,0,0,.82);' +
+				'display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto'
+		);
+		box.setAttribute(
+			'style',
+			'background:#fff;color:#222;border-radius:10px;padding:18px 20px;max-width:min(420px,95vw);' +
+				'width:100%;font:15px sans-serif;max-height:95vh;overflow:auto'
+		);
+		title.textContent = T.crear || 'Crea tu personaje';
+		title.setAttribute('style', 'display:block;font-size:19px;margin-bottom:12px');
+		box.appendChild(title);
+
+		nameLabel.setAttribute('style', 'display:block;margin-bottom:12px');
+		nameLabel.appendChild(document.createTextNode(T.nombre || 'Nombre'));
+		nameInput.type = 'text';
+		nameInput.maxLength = 40;
+		nameInput.value = state.nombre || '';
+		nameInput.setAttribute('style', 'display:block;width:100%;box-sizing:border-box;font:inherit;padding:4px 6px');
+		nameLabel.appendChild(nameInput);
+		box.appendChild(nameLabel);
+
+		function ready() {
+			for (var key in inputs) {
+				if (!/^[0-9]+$/.test(inputs[key].value.replace(/\\s+/g, ''))) {
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		function refresh() {
+			start.disabled = !ready();
+			start.style.opacity = start.disabled ? '.5' : '1';
+		}
+
+		F.atributos.forEach(function (attribute) {
+			var row = document.createElement('div');
+			var label = document.createElement('span');
+			var input = document.createElement('input');
+			var dice = makeButton('\\u{1F3B2} ' + (T.tirar || 'Tirar'), function () {
+				input.value = String(Math.max(0, roll(attribute.formula)));
+				refresh();
+			});
+
+			row.setAttribute('style', 'display:flex;align-items:center;gap:8px;margin:6px 0');
+			label.textContent = attribute.nombre;
+			label.setAttribute('style', 'flex:1');
+			label.title = attribute.formula;
+			input.type = 'number';
+			input.min = '0';
+			input.setAttribute('aria-label', attribute.nombre);
+			input.setAttribute('style', 'width:4.5em;font:inherit;padding:3px 6px');
+			input.oninput = refresh;
+			inputs[attribute.nombre] = input;
+			dice.title = attribute.formula;
+			row.appendChild(label);
+			row.appendChild(input);
+			row.appendChild(dice);
+			box.appendChild(row);
+		});
+
+		start.type = 'button';
+		start.textContent = T.empezar || 'Empezar aventura';
+		start.setAttribute(
+			'style',
+			'display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:8px;border:none;border-radius:6px;' +
+				'background:#2b6cb0;color:#fff;font:inherit;cursor:pointer'
+		);
+		start.onclick = function () {
+			if (!ready()) {
+				return;
+			}
+
+			F.atributos.forEach(function (attribute) {
+				var value = parseInt(inputs[attribute.nombre].value, 10);
+
+				state.atr[attribute.nombre] = {ini: value, act: value};
+			});
+			state.nombre = nameInput.value.replace(/^\\s+|\\s+$/g, '');
+			state.listo = true;
+			save();
+			document.body.removeChild(overlay);
+			creating = null;
+			say((T.personaje || 'Tu personaje') + ': ' + summary());
+			schedule();
+		};
+		box.appendChild(start);
+		overlay.appendChild(box);
+		document.body.appendChild(overlay);
+		creating = overlay;
+		refresh();
 	}
 
 	function ensure() {
 		if (!state.atr) {
+			var blank = F.creacion;
+
+			F.creacion = false;
 			newGame();
+			F.creacion = blank;
 		}
 
 		for (var i = 0; i < F.atributos.length; i++) {
@@ -182,14 +314,9 @@ export const sheetEngineCode = `(function (F) {
 		}
 
 		ensure();
-		panel.innerHTML = '';
-
-		var head = document.createElement('strong');
-
-		head.textContent = T.hoja || 'Hoja de Aventura';
-		head.style.display = 'block';
-		head.style.marginBottom = '6px';
-		panel.appendChild(head);
+		titleBox.textContent =
+			(T.hoja || 'Hoja de Aventura') + (state.nombre ? ': ' + state.nombre : '');
+		listBox.innerHTML = '';
 
 		F.atributos.forEach(function (attribute) {
 			var entry = state.atr[attribute.nombre];
@@ -203,8 +330,50 @@ export const sheetEngineCode = `(function (F) {
 			amount.setAttribute('style', 'font-variant-numeric:tabular-nums');
 			row.appendChild(name);
 			row.appendChild(amount);
-			panel.appendChild(row);
+			listBox.appendChild(row);
 		});
+	}
+
+	function openPanel() {
+		panel = document.createElement('div');
+		panel.className = 'twine-ficha-panel';
+		panel.setAttribute(
+			'style',
+			'position:fixed;left:12px;bottom:56px;z-index:2147483000;padding:10px 12px;' +
+				'border:1px solid rgba(255,255,255,.4);border-radius:10px;background:rgba(20,20,20,.92);' +
+				'color:#fff;font:14px sans-serif;min-width:220px;max-width:min(320px,80vw);' +
+				'max-height:60vh;overflow:auto'
+		);
+		titleBox = document.createElement('strong');
+		titleBox.setAttribute('style', 'display:block;margin-bottom:6px');
+		listBox = document.createElement('div');
+		panel.appendChild(titleBox);
+		panel.appendChild(listBox);
+
+		var label = document.createElement('label');
+
+		label.setAttribute('style', 'display:block;margin-top:8px');
+		label.appendChild(document.createTextNode(T.notas || 'Notas'));
+		notesBox = document.createElement('textarea');
+		notesBox.rows = 4;
+		notesBox.value = state.notas || '';
+		notesBox.setAttribute(
+			'style',
+			'display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;padding:4px;' +
+				'background:#fff;color:#222;border-radius:4px;border:1px solid #888;resize:vertical'
+		);
+		notesBox.oninput = function () {
+			state.notas = notesBox.value;
+
+			try {
+				window.sessionStorage.setItem(key, JSON.stringify(state));
+			} catch (e) {}
+		};
+		label.appendChild(notesBox);
+		panel.appendChild(label);
+		document.body.appendChild(panel);
+		renderPanel();
+		placeButton();
 	}
 
 	function placeButton() {
@@ -240,18 +409,7 @@ export const sheetEngineCode = `(function (F) {
 					return;
 				}
 
-				panel = document.createElement('div');
-				panel.className = 'twine-ficha-panel';
-				panel.setAttribute(
-					'style',
-					'position:fixed;left:12px;bottom:56px;z-index:2147483000;padding:10px 12px;' +
-						'border:1px solid rgba(255,255,255,.4);border-radius:10px;background:rgba(20,20,20,.92);' +
-						'color:#fff;font:14px sans-serif;min-width:200px;max-width:min(320px,80vw);' +
-						'max-height:60vh;overflow:auto'
-				);
-				document.body.appendChild(panel);
-				renderPanel();
-				placeButton();
+				openPanel();
 			};
 			document.body.appendChild(button);
 		}
@@ -415,6 +573,20 @@ export const sheetEngineCode = `(function (F) {
 	function check() {
 		scheduled = false;
 
+		var names = document.querySelectorAll('[data-jugador]');
+
+		for (var n = 0; n < names.length; n++) {
+			var shown = state.nombre || T.sinNombre || 'aventurero';
+
+			if (names[n].textContent !== shown) {
+				names[n].textContent = shown;
+			}
+		}
+
+		if (state.atr && state.listo === false && F.creacion !== false && !creating) {
+			showCreation();
+		}
+
 		var all = document.querySelectorAll('[data-ficha],[data-prueba],[data-dados],[data-juego]');
 
 		for (var i = 0; i < all.length; i++) {
@@ -428,7 +600,10 @@ export const sheetEngineCode = `(function (F) {
 
 			if (element.getAttribute('data-juego') === 'inicio') {
 				newGame();
-				say((T.personaje || 'Tu personaje') + ': ' + summary());
+
+				if (state.listo) {
+					say((T.personaje || 'Tu personaje') + ': ' + summary());
+				}
 			} else if (element.hasAttribute('data-ficha')) {
 				handleChange(element);
 			} else if (element.hasAttribute('data-prueba')) {
@@ -464,7 +639,12 @@ export const sheetEngineCode = `(function (F) {
 			attributes[name] = {inicial: state.atr[name].ini, actual: state.atr[name].act};
 		}
 
-		return {atributos: attributes, hechos: Object.keys(state.hechos).length};
+		return {
+			atributos: attributes,
+			hechos: Object.keys(state.hechos).length,
+			nombre: state.nombre,
+			listo: state.listo !== false
+		};
 	};
 
 	new MutationObserver(schedule).observe(document.documentElement, {

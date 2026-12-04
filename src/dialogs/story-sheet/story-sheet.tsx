@@ -23,10 +23,12 @@ import {
 	formulaRange,
 	isValidFormula,
 	parseTestDice,
+	parseCreation,
 	passagesWithSheet,
 	renameAttributeInText,
 	scriptWithSheet,
 	SheetAttribute,
+	sheetTextsFrom,
 	sheetUsage,
 	storySheet,
 	uniqueAttributeName
@@ -46,6 +48,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	const {t} = useTranslation();
 	const [attributes, setAttributes] = React.useState(() => storySheet(story));
 	const [testDice, setTestDice] = React.useState(() => parseTestDice(story.script));
+	const [creation, setCreation] = React.useState(() => parseCreation(story.script));
 	const [message, setMessage] = React.useState<string>();
 	const [highlighted, setHighlighted] = React.useState<number>();
 	const [nameDraft, setNameDraft] = React.useState('');
@@ -53,12 +56,14 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	const storyRef = React.useRef(story);
 	const attributesRef = React.useRef(attributes);
 	const diceRef = React.useRef(testDice);
+	const creationRef = React.useRef(creation);
 	const usage = sheetUsage(story);
 	const support = soundSupport(story.storyFormat, story.storyFormatVersion);
 
 	storyRef.current = story;
 	attributesRef.current = attributes;
 	diceRef.current = testDice;
+	creationRef.current = creation;
 
 	const save = React.useCallback(() => {
 		dispatch(
@@ -67,16 +72,8 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 					storyRef.current.script,
 					attributesRef.current.filter(a => isValidFormula(a.formula)),
 					isValidFormula(diceRef.current) ? diceRef.current : defaultTestDice,
-					{
-						hoja: t('dialogs.storySheet.texts.hoja'),
-						personaje: t('dialogs.storySheet.texts.personaje'),
-						probar: t('dialogs.storySheet.texts.probar'),
-						tirar: t('dialogs.storySheet.texts.tirar'),
-						sacado: t('dialogs.storySheet.texts.sacado'),
-						exito: t('dialogs.storySheet.texts.exito'),
-						fallo: t('dialogs.storySheet.texts.fallo'),
-						ahora: t('dialogs.storySheet.texts.ahora')
-					}
+					sheetTextsFrom(t),
+					creationRef.current
 				)
 			})
 		);
@@ -94,7 +91,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 		const timeout = window.setTimeout(() => saveRef.current(), 400);
 
 		return () => window.clearTimeout(timeout);
-	}, [attributes, testDice]);
+	}, [attributes, testDice, creation]);
 	React.useEffect(
 		() => () => {
 			if (dirty.current) {
@@ -211,6 +208,18 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 						onClick={addPreset}
 					/>
 				</ButtonBar>
+				<label className="story-sheet-creation">
+					<input
+						checked={creation}
+						onChange={e => {
+							dirty.current = true;
+							setCreation(e.target.checked);
+						}}
+						type="checkbox"
+					/>
+					{t('dialogs.storySheet.creation')}
+				</label>
+				<p className="story-sheet-hint">{t('dialogs.storySheet.creationHint')}</p>
 				<label className="story-sheet-dice">
 					{t('dialogs.storySheet.testDice')}
 					<input

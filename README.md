@@ -41,7 +41,8 @@ Sistema de sonido independiente del formato de historia:
 
 ### Hoja de personaje y dados (Nivel 2)
 - **Ficha de personaje** (botón *Ficha*): define atributos con una fórmula de valor inicial (`1d6+6`, `2d6+12` o un número fijo) y un tope opcional (no superar el valor inicial). Incluye el preset de «Aventura sin fin» (Destreza, Resistencia, Suerte).
-- **Al empezar la historia** el lector «tira» su personaje; el atributo actual y el inicial se muestran en el panel **Hoja de Aventura** (botón 📋).
+- **Ficha en blanco que rellena el lector:** al empezar la historia aparece la pantalla «Crea tu personaje»: el lector escribe su nombre y, para cada atributo, pulsa «🎲 Tirar» las veces que quiera (se confía en su honestidad, como en el papel) o escribe el valor a mano. El autor puede desactivar esta pantalla en el diálogo de la ficha y entonces los atributos se tiran solos.
+- El atributo actual y el inicial se muestran en el panel **Hoja de Aventura** (botón 📋), junto con el nombre y un recuadro de **notas** que el lector puede usar libremente. El texto puede incluir el nombre del personaje con la opción «Nombre del personaje» del botón *Ficha*.
 - **En los pasajes:** cambiar un atributo (`-2`, `+1`, `-1d6`; una sola vez), **pruebas de atributo** (el lector pulsa, tira los dados y ve el texto de éxito o de fallo; opcionalmente resta 1 al atributo, como en las pruebas de Suerte) y **tiradas de dados** sueltas.
 - El resultado de cada prueba o tirada se recuerda si el lector vuelve al pasaje, y lo que está dentro de un resultado que no ocurrió (un objeto, un cambio) no tiene efecto.
 

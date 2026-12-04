@@ -33,6 +33,11 @@ export interface SheetTexts {
 	exito: string;
 	fallo: string;
 	ahora: string;
+	crear: string;
+	nombre: string;
+	empezar: string;
+	notas: string;
+	sinNombre: string;
 }
 
 export const defaultSheetTexts: SheetTexts = {
@@ -43,15 +48,31 @@ export const defaultSheetTexts: SheetTexts = {
 	sacado: 'Has sacado',
 	exito: 'Éxito',
 	fallo: 'Fallo',
-	ahora: 'ahora'
+	ahora: 'ahora',
+	crear: 'Crea tu personaje',
+	nombre: 'Nombre',
+	empezar: 'Empezar aventura',
+	notas: 'Notas',
+	sinNombre: 'aventurero'
 };
+
+/** The texts shown to readers, translated with the editor's function. */
+export function sheetTextsFrom(t: (key: string) => string): SheetTexts {
+	const texts = {} as SheetTexts;
+
+	for (const name of Object.keys(defaultSheetTexts) as (keyof SheetTexts)[]) {
+		texts[name] = t(`dialogs.storySheet.texts.${name}`);
+	}
+
+	return texts;
+}
 
 export type SheetKind = 'cambiar' | 'dados' | 'prueba' | 'exito' | 'fallo';
 
 export interface SheetMarker {
 	from: number;
 	to: number;
-	kind: 'cambiar' | 'dados';
+	kind: 'cambiar' | 'dados' | 'nombre';
 	/** Attribute name, for changes. */
 	attribute: string;
 	/** Amount for changes, dice for rolls. */
@@ -72,6 +93,12 @@ export const sheetBlockStart =
 export const sheetBlockEnd = '/* twine-ficha: fin */';
 
 export const defaultTestDice = '2d6';
+
+export function parseCreation(script: string) {
+	return !/^window\.TwineFicha\.creacion = false;$/m.test(
+		blockOf(script) ?? ''
+	);
+}
 
 /** The attributes of the "Aventura sin fin" books. */
 export const adventurePreset: SheetAttribute[] = [
@@ -100,7 +127,9 @@ export function isValidFormula(formula: string) {
 
 /** The lowest and highest results of a formula, or undefined if invalid. */
 export function formulaRange(formula: string): [number, number] | undefined {
-	const match = /^\s*(?:(\d+)|(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?)\s*$/i.exec(formula);
+	const match = /^\s*(?:(\d+)|(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?)\s*$/i.exec(
+		formula
+	);
 
 	if (!match) {
 		return undefined;
@@ -141,13 +170,16 @@ export function parseSheet(script: string): SheetAttribute[] {
 
 export function parseTestDice(script: string) {
 	return (
-		/^window\.TwineFicha\.prueba = "([^"]*)";$/m.exec(blockOf(script) ?? '')?.[1] ??
-		defaultTestDice
+		/^window\.TwineFicha\.prueba = "([^"]*)";$/m.exec(
+			blockOf(script) ?? ''
+		)?.[1] ?? defaultTestDice
 	);
 }
 
 export function parseSheetId(script: string) {
-	return /^window\.TwineFicha = \{id: "([^"]*)"/m.exec(blockOf(script) ?? '')?.[1];
+	return /^window\.TwineFicha = \{id: "([^"]*)"/m.exec(
+		blockOf(script) ?? ''
+	)?.[1];
 }
 
 export const storySheet = (story: Pick<Story, 'script'>) =>
@@ -157,12 +189,14 @@ export function sheetBlock(
 	attributes: SheetAttribute[],
 	testDice = defaultTestDice,
 	texts: SheetTexts = defaultSheetTexts,
-	id = newMarkerId() + newMarkerId()
+	id = newMarkerId() + newMarkerId(),
+	creation = true
 ) {
 	return [
 		sheetBlockStart,
 		`window.TwineFicha = {id: ${json(id)}, atributos: [], textos: ${json(texts)}};`,
 		`window.TwineFicha.prueba = ${json(testDice)};`,
+		`window.TwineFicha.creacion = ${creation};`,
 		`window.TwineFicha.atributos = ${json(attributes)};`,
 		sheetEngineCode,
 		sheetBlockEnd
@@ -174,13 +208,14 @@ export function scriptWithSheet(
 	script: string,
 	attributes: SheetAttribute[],
 	testDice?: string,
-	texts?: SheetTexts
+	texts?: SheetTexts,
+	creation = parseCreation(script)
 ) {
 	const start = script.indexOf(sheetBlockStart);
 	const end = script.indexOf(sheetBlockEnd);
 	const block =
 		attributes.length > 0
-			? sheetBlock(attributes, testDice, texts, parseSheetId(script))
+			? sheetBlock(attributes, testDice, texts, parseSheetId(script), creation)
 			: '';
 
 	if (start !== -1 && end !== -1 && end > start) {
@@ -243,6 +278,10 @@ export function sheetDiceMarker(dice: string, id = newMarkerId()) {
 	return `<span data-dados="${dice.replace(/[^0-9d+\-\s]/gi, '').trim()}" data-id="${id}"></span>`;
 }
 
+export function sheetNameMarker() {
+	return '<span data-jugador="nombre">aventurero</span>';
+}
+
 /** A test with a text for each result, ready to be edited. */
 export function sheetTest(
 	attribute: string,
@@ -263,12 +302,16 @@ function attribute(tag: string, name: string) {
 }
 
 export function findSheetMarkers(text: string): SheetMarker[] {
-	if (!text.includes('data-ficha') && !text.includes('data-dados')) {
+	if (
+		!text.includes('data-ficha') &&
+		!text.includes('data-dados') &&
+		!text.includes('data-jugador')
+	) {
 		return [];
 	}
 
 	const regexp =
-		/<span\b[^>]*\bdata-(?:ficha\s*=\s*"cambiar"|dados\s*=\s*"[^"]*")[^>]*>\s*<\/span>/gi;
+		/<span\b[^>]*\bdata-(?:ficha\s*=\s*"cambiar"|dados\s*=\s*"[^"]*"|jugador\s*=\s*"nombre")[^>]*>[^<]*<\/span>/gi;
 	const result: SheetMarker[] = [];
 	let match: RegExpExecArray | null;
 
@@ -278,7 +321,12 @@ export function findSheetMarkers(text: string): SheetMarker[] {
 		result.push({
 			from: match.index,
 			to: match.index + match[0].length,
-			kind: dice !== undefined ? 'dados' : 'cambiar',
+			kind:
+				dice !== undefined
+					? 'dados'
+					: attribute(match[0], 'data-jugador') !== undefined
+						? 'nombre'
+						: 'cambiar',
 			attribute: attribute(match[0], 'data-atributo') ?? '',
 			value: dice ?? attribute(match[0], 'data-valor') ?? ''
 		});
@@ -316,7 +364,9 @@ export function findSheetBlocks(text: string): SheetBlock[] {
 					closeFrom: tag.index,
 					closeTo: tag.index + tag[0].length,
 					kind:
-						match[1] !== undefined ? 'prueba' : (match[2].toLowerCase() as 'exito' | 'fallo'),
+						match[1] !== undefined
+							? 'prueba'
+							: (match[2].toLowerCase() as 'exito' | 'fallo'),
 					attribute: match[1] ?? ''
 				});
 				break;
@@ -327,13 +377,17 @@ export function findSheetBlocks(text: string): SheetBlock[] {
 	return result;
 }
 
-export type SheetUse = 'cambiar' | 'prueba' | 'dados' | 'condicion';
+export type SheetUse = 'cambiar' | 'prueba' | 'dados' | 'condicion' | 'nombre';
 
 /** The uses of the sheet in a passage: [use, attribute or dice]. */
 export function sheetUses(text: string): [SheetUse, string][] {
 	return [
 		...findSheetMarkers(text).map(
-			m => [m.kind, m.kind === 'dados' ? m.value : m.attribute] as [SheetUse, string]
+			m =>
+				[m.kind, m.kind === 'dados' ? m.value : m.attribute] as [
+					SheetUse,
+					string
+				]
 		),
 		...findSheetBlocks(text)
 			.filter(block => block.kind === 'prueba')
@@ -354,7 +408,8 @@ export const sheetUseSymbols: Record<SheetUse, string> = {
 	cambiar: '❤',
 	prueba: '🎲',
 	dados: '🎲',
-	condicion: '🔀'
+	condicion: '🔀',
+	nombre: '👤'
 };
 
 /** Previews: markers vanish, tests show their texts. */
@@ -362,20 +417,26 @@ export function textWithSheetSymbols(text: string, symbol = '') {
 	if (
 		!text.includes('data-ficha') &&
 		!text.includes('data-dados') &&
+		!text.includes('data-jugador') &&
 		!text.includes('data-prueba') &&
 		!text.includes('data-resultado')
 	) {
 		return text;
 	}
 
-	let result = text.replace(
-		/<span\b[^>]*\bdata-(?:ficha|dados)\s*=\s*"[^"]*"[^>]*>\s*<\/span>/gi,
-		symbol
-	);
+	let result = text
+		.replace(
+			/<span\b[^>]*\bdata-(?:ficha|dados)\s*=\s*"[^"]*"[^>]*>\s*<\/span>/gi,
+			symbol
+		)
+		.replace(
+			/<span\b[^>]*\bdata-jugador\s*=\s*"nombre"[^>]*>[^<]*<\/span>/gi,
+			'…'
+		);
 
 	// Remove every tag from the end, so earlier positions stay valid.
 
-	const ranges = findSheetBlocks(result).flatMap((block) => [
+	const ranges = findSheetBlocks(result).flatMap(block => [
 		[block.openFrom, block.openTo],
 		[block.closeFrom, block.closeTo]
 	]);
@@ -400,7 +461,8 @@ export function renameAttributeInText(text: string, from: string, to: string) {
 	return text.replace(
 		/<span\b[^>]*\bdata-(?:atributo|prueba)\s*=\s*"[^"]*"[^>]*>/gi,
 		tag =>
-			attribute(tag, 'data-atributo') === from || attribute(tag, 'data-prueba') === from
+			attribute(tag, 'data-atributo') === from ||
+			attribute(tag, 'data-prueba') === from
 				? tag.replace(
 						/(data-(?:atributo|prueba)\s*=\s*")[^"]*"/i,
 						(_, start) => `${start}${to}"`
@@ -416,7 +478,7 @@ export function sheetUsage(story: Pick<Story, 'passages'>) {
 	for (const passage of story.passages) {
 		new Set(
 			sheetUses(passage.text)
-				.filter(([use]) => use !== 'dados')
+				.filter(([use]) => use !== 'dados' && use !== 'nombre')
 				.map(([, name]) => name)
 		).forEach(name => usage.set(name, (usage.get(name) ?? 0) + 1));
 	}
@@ -431,11 +493,10 @@ export function passagesWithSheet(
 ) {
 	return story.passages
 		.filter(passage =>
-			sheetUses(passage.text).some(
-				([use, name]) =>
-					attributeName === undefined
-						? true
-						: use !== 'dados' && name === attributeName
+			sheetUses(passage.text).some(([use, name]) =>
+				attributeName === undefined
+					? true
+					: use !== 'dados' && use !== 'nombre' && name === attributeName
 			)
 		)
 		.map(passage => passage.id);

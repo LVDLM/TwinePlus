@@ -324,12 +324,14 @@
 					"choices": {
 						"cambiar": "Cambiar un atributo",
 						"prueba": "Prueba de atributo",
-						"dados": "Tirada de dados"
+						"dados": "Tirada de dados",
+						"nombre": "Nombre del personaje"
 					},
 					"hints": {
 						"cambiar": "Suma o resta al llegar a este pasaje (una sola vez).",
 						"prueba": "El lector pulsa un botón, tira los dados y ve el texto de éxito o de fallo.",
-						"dados": "Un botón para que el lector tire dados y vea el resultado."
+						"dados": "Un botón para que el lector tire dados y vea el resultado.",
+						"nombre": "Muestra el nombre que el lector puso a su personaje (o «aventurero» si no puso ninguno)."
 					},
 					"chips": {
 						"cambiar": "Cambia",
@@ -337,7 +339,8 @@
 						"dados": "Dados",
 						"exito": "Si acierta",
 						"fallo": "Si falla",
-						"condicion": "Condición"
+						"condicion": "Condición",
+						"nombre": "Nombre del jugador"
 					}
 				},
 				"condition": {
@@ -729,8 +732,15 @@
 				"sacado": "Has sacado",
 				"exito": "Éxito",
 				"fallo": "Fallo",
-				"ahora": "ahora"
-			}
+				"ahora": "ahora",
+				"crear": "Crea tu personaje",
+				"nombre": "Nombre",
+				"empezar": "Empezar aventura",
+				"notas": "Notas",
+				"sinNombre": "aventurero"
+			},
+			"creation": "Pantalla de creación del personaje al empezar",
+			"creationHint": "El lector empieza con la ficha en blanco: escribe su nombre y, para cada atributo, pulsa «Tirar» las veces que quiera o escribe el valor. Si lo desactivas, los atributos se tiran solos al empezar."
 		}
 	},
 	"electron": {

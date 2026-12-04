@@ -39,7 +39,12 @@ import {StoryItemsDialog} from '../story-items';
 import {StorySheetDialog} from '../story-sheet';
 import {InsertConditionButton} from './insert-condition-button';
 import {InsertSheetButton, SheetChoice} from './insert-sheet-button';
-import {sheetChangeMarker, sheetDiceMarker, sheetTest} from '../../util/story-sheet';
+import {
+	sheetChangeMarker,
+	sheetDiceMarker,
+	sheetNameMarker,
+	sheetTest
+} from '../../util/story-sheet';
 import {InsertItemButton, InsertItemChoice} from './insert-item-button';
 import {
 	itemGateClose,
@@ -217,6 +222,8 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 
 			if (choice === 'cambiar') {
 				doc.replaceSelection(sheetChangeMarker(attribute, value), 'end');
+			} else if (choice === 'nombre') {
+				doc.replaceSelection(sheetNameMarker(), 'end');
 			} else if (choice === 'dados') {
 				doc.replaceSelection(sheetDiceMarker(value), 'end');
 			} else {

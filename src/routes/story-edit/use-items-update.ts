@@ -9,7 +9,11 @@ import {
 	storyItems,
 	usesConditions
 } from '../../util/story-items';
-import {scriptWithCurrentSheetEngine, storySheet} from '../../util/story-sheet';
+import {
+	scriptWithCurrentSheetEngine,
+	sheetTextsFrom,
+	storySheet
+} from '../../util/story-sheet';
 import {
 	Story,
 	updateStory,
@@ -54,16 +58,10 @@ export function useItemsUpdate(story: Story) {
 			return;
 		}
 
-		const sheet = scriptWithCurrentSheetEngine(story.script, {
-			hoja: t('dialogs.storySheet.texts.hoja'),
-			personaje: t('dialogs.storySheet.texts.personaje'),
-			probar: t('dialogs.storySheet.texts.probar'),
-			tirar: t('dialogs.storySheet.texts.tirar'),
-			sacado: t('dialogs.storySheet.texts.sacado'),
-			exito: t('dialogs.storySheet.texts.exito'),
-			fallo: t('dialogs.storySheet.texts.fallo'),
-			ahora: t('dialogs.storySheet.texts.ahora')
-		});
+		const sheet = scriptWithCurrentSheetEngine(
+			story.script,
+			sheetTextsFrom(t)
+		);
 
 		if (sheet !== undefined) {
 			dispatch(updateStory(stories, story, {script: sheet}));

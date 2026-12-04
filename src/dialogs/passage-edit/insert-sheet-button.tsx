@@ -6,23 +6,24 @@ import {CardContent} from '../../components/container/card';
 import {CardButton} from '../../components/control/card-button';
 import {IconButton} from '../../components/control/icon-button';
 import {Story} from '../../store/stories';
-import {
-	formulaRange,
-	isValidFormula,
-	storySheet
-} from '../../util/story-sheet';
+import {formulaRange, isValidFormula, storySheet} from '../../util/story-sheet';
 import './insert-sound-button.css';
 
-export type SheetChoice = 'cambiar' | 'prueba' | 'dados';
+export type SheetChoice = 'cambiar' | 'prueba' | 'dados' | 'nombre';
 
 export interface InsertSheetButtonProps {
 	disabled?: boolean;
-	onInsert: (choice: SheetChoice, attribute: string, value: string, spend: boolean) => void;
+	onInsert: (
+		choice: SheetChoice,
+		attribute: string,
+		value: string,
+		spend: boolean
+	) => void;
 	onOpenLibrary: () => void;
 	story: Story;
 }
 
-const choices: SheetChoice[] = ['cambiar', 'prueba', 'dados'];
+const choices: SheetChoice[] = ['cambiar', 'prueba', 'dados', 'nombre'];
 
 export const InsertSheetButton: React.FC<InsertSheetButtonProps> = props => {
 	const {disabled, onInsert, onOpenLibrary, story} = props;
@@ -36,14 +37,16 @@ export const InsertSheetButton: React.FC<InsertSheetButtonProps> = props => {
 	const attributes = React.useMemo(() => storySheet(story), [story.script]);
 	const chosen = attributes.some(a => a.nombre === attribute)
 		? attribute
-		: attributes[0]?.nombre ?? '';
-	const needsAttribute = choice !== 'dados';
+		: (attributes[0]?.nombre ?? '');
+	const needsAttribute = choice === 'cambiar' || choice === 'prueba';
 	const valid =
-		choice === 'dados'
-			? isValidFormula(dice) && formulaRange(dice) !== undefined
-			: choice === 'cambiar'
-				? /^[+-]?\s*(\d+|\d*d\d+)$/i.test(amount.trim()) && chosen !== ''
-				: chosen !== '';
+		choice === 'nombre'
+			? true
+			: choice === 'dados'
+				? isValidFormula(dice) && formulaRange(dice) !== undefined
+				: choice === 'cambiar'
+					? /^[+-]?\s*(\d+|\d*d\d+)$/i.test(amount.trim()) && chosen !== ''
+					: chosen !== '';
 
 	function handleSubmit(event: React.FormEvent) {
 		event.preventDefault();
@@ -95,7 +98,10 @@ export const InsertSheetButton: React.FC<InsertSheetButtonProps> = props => {
 							) : (
 								<label>
 									{t('dialogs.passageEdit.visual.sheet.attribute')}
-									<select onChange={e => setAttribute(e.target.value)} value={chosen}>
+									<select
+										onChange={e => setAttribute(e.target.value)}
+										value={chosen}
+									>
 										{attributes.map(a => (
 											<option key={a.nombre} value={a.nombre}>
 												{a.nombre}

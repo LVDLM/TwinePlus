@@ -73,3 +73,10 @@
 .story-sheet-row input.invalid {
 	border-color: var(--dark-red);
 }
+
+.story-sheet-creation {
+	align-items: center;
+	display: flex;
+	gap: 6px;
+	margin-top: var(--grid-size);
+}

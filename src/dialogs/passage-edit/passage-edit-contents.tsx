@@ -111,8 +111,8 @@ export const PassageEditContents: React.FC<
 				soundRemoveLabel: t('dialogs.passageEdit.visual.sound.remove'),
 				soundExists: track => soundNames.split('\n').includes(track),
 				itemLabel: (kind, item) =>
-					['cambiar', 'prueba', 'dados', 'exito', 'fallo'].includes(kind)
-						? kind === 'exito' || kind === 'fallo'
+					['cambiar', 'prueba', 'dados', 'nombre', 'exito', 'fallo'].includes(kind)
+						? kind === 'exito' || kind === 'fallo' || kind === 'nombre'
 							? t(`dialogs.passageEdit.visual.sheet.chips.${kind}`)
 							: `${t(`dialogs.passageEdit.visual.sheet.chips.${kind}`)}: ${item}`
 						: kind === 'si'

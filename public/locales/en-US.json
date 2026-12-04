@@ -321,12 +321,14 @@
 					"choices": {
 						"cambiar": "Change an attribute",
 						"prueba": "Attribute test",
-						"dados": "Dice roll"
+						"dados": "Dice roll",
+						"nombre": "Character name"
 					},
 					"hints": {
 						"cambiar": "Adds or subtracts on reaching this passage (only once).",
 						"prueba": "The reader presses a button, rolls the dice and sees the success or failure text.",
-						"dados": "A button for the reader to roll dice and see the result."
+						"dados": "A button for the reader to roll dice and see the result.",
+						"nombre": "Shows the name the reader gave their character (or “adventurer” if none)."
 					},
 					"chips": {
 						"cambiar": "Changes",
@@ -334,7 +336,8 @@
 						"dados": "Dice",
 						"exito": "If it succeeds",
 						"fallo": "If it fails",
-						"condicion": "Condition"
+						"condicion": "Condition",
+						"nombre": "Player name"
 					}
 				},
 				"condition": {
@@ -721,8 +724,15 @@
 				"sacado": "You rolled",
 				"exito": "Success",
 				"fallo": "Failure",
-				"ahora": "now"
-			}
+				"ahora": "now",
+				"crear": "Create your character",
+				"nombre": "Name",
+				"empezar": "Start adventure",
+				"notas": "Notes",
+				"sinNombre": "adventurer"
+			},
+			"creation": "Character creation screen at the start",
+			"creationHint": "The reader starts with a blank sheet: they type a name and, for each attribute, press “Roll” as often as they like or type the value. If you turn it off, attributes are rolled automatically at the start."
 		}
 	},
 	"electron": {

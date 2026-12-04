@@ -234,6 +234,7 @@ const itemSymbols: Record<string, string> = {
 	excluye: '🔒',
 	inicio: '🏁',
 	si: '🔀',
+	nombre: '👤',
 	cambiar: '❤',
 	prueba: '🎲',
 	dados: '🎲',
@@ -256,7 +257,7 @@ function itemWidget(
 				: token.text ?? '';
 	const item = token.target ?? '';
 	const isSheet = token.type === 'sheet' || token.type === 'sheetopen';
-	const checked = !['inicio', 'fin', 'dados', 'exito', 'fallo', 'si'].includes(kind);
+	const checked = !['inicio', 'fin', 'dados', 'nombre', 'exito', 'fallo', 'si'].includes(kind);
 	const references = kind === 'si' ? conditionReferences(item) : undefined;
 	const missing = references
 		? references.items.some(name => options.itemExists?.(name) === false) ||
