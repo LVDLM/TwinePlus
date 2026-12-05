@@ -343,6 +343,27 @@ function convert(node: Node, context: MarkupContext, inPre: boolean): string {
 			return `\n\n${children(element, context, true)}\n\n`;
 	}
 
+	// PDF converters mark numbers as bold or underlined spans instead of
+	// links: "Pasa al <span style="font-weight:bold">15</span>".
+
+	if (
+		name === 'span' &&
+		/font-weight\s*:\s*(?:bold|[6-9]00)|text-decoration\s*:\s*underline/i.test(
+			element.getAttribute('style') ?? ''
+		)
+	) {
+		const numbered = boldNumber.exec(element.textContent ?? '');
+		const target = numbered ? context.numberTarget(numbered[2]) : undefined;
+
+		if (numbered && target !== undefined) {
+			const [, before, number, punctuation, after] = numbered;
+
+			return `${before ? ' ' : ''}${linkMarkup(number, target)}${punctuation ?? ''}${
+				after ? ' ' : ''
+			}`;
+		}
+	}
+
 	const inner = children(element, context, inPre);
 
 	return isBlock(element) ? `\n\n${inner}\n\n` : inner;

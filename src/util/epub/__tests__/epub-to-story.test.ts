@@ -425,4 +425,20 @@ describe('helpers', () => {
 			'# Capítulo\n\nera de noche'
 		);
 	});
+
+	it('links section numbers marked with bold or underlined spans', async () => {
+		const bold = 'style="font-weight:bold;text-decoration:underline;"';
+		const book = await makeEpub({
+			'main.xhtml': xhtml(
+				`<h4>1</h4><p><span>Si vas al norte, pasa al </span><span ${bold}>2</span><span>. Si vas al sur, pasa al </span><span style="font-weight:bold;">3</span><span>.</span></p>` +
+					`<h4>2</h4><p><span>Fin del norte.</span></p>` +
+					`<h4>3</h4><p><span>Fin del sur.</span></p>`
+			)
+		});
+		const {story} = await epubToStory(book, {...harlowe, mode: 'paragraphs'});
+		const first = story.passages.find(p => p.name === '1');
+
+		expect(first?.text).toContain('pasa al [[2]]');
+		expect(first?.text).toContain('pasa al [[3]]');
+	});
 });
