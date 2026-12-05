@@ -574,6 +574,21 @@
 				"reduced": "Reduced (recommended: much smaller)",
 				"original": "Original",
 				"none": "No images"
+			},
+			"rules": {
+				"title": "Rules found",
+				"intro": "I looked for game rules in the first pages. Nothing is created without your say: tick what you want to apply and fix names or formulas.",
+				"none": "No numeric rules were found in this book. You can create attributes and items later from the sheet and the backpack.",
+				"attributes": "Character sheet attributes",
+				"items": "Items the character starts with",
+				"notes": "Dice rules that can't be converted automatically",
+				"notesHelp": "Review them and mark them in the passages with the sheet buttons.",
+				"shareNote": "The book shares {{total}} points among several attributes. They are split equally; players can't share them yet.",
+				"all": "Select all",
+				"name": "Name",
+				"formula": "Starting value (e.g. 1d6+6)",
+				"limit": "Can't go above its starting value",
+				"source": "Text from the book"
 			}
 		},
 		"storySounds": {

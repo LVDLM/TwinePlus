@@ -82,3 +82,28 @@
 	color: var(--red, #c0392b);
 	font-weight: bold;
 }
+
+.epub-import-rules {
+	border: 1px solid var(--gray-light, #ccc);
+	border-radius: var(--border-radius, 4px);
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--grid-size) / 2);
+	padding: var(--grid-size);
+}
+
+.epub-import-rules-all {
+	align-self: flex-start;
+}
+
+.epub-import-rule {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--grid-size) / 2);
+}
+
+.epub-import-rule small {
+	flex-basis: 100%;
+	opacity: 0.7;
+}

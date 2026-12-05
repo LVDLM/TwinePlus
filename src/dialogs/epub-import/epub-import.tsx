@@ -13,7 +13,14 @@ import {TextInput} from '../../components/control/text-input';
 import {usePrefsContext} from '../../store/prefs';
 import {importStories, useStoriesContext} from '../../store/stories';
 import {useStoriesRepair} from '../../store/use-stories-repair';
-import {EpubBook, readEpub} from '../../util/epub/epub-book';
+import {
+	EpubBook,
+	documentBody,
+	readEpub
+} from '../../util/epub/epub-book';
+import {Rule, detectRules} from '../../util/epub/epub-rules';
+import {storyWithRules} from '../../util/epub/epub-rules-apply';
+import {sheetTextsFrom} from '../../util/story-sheet';
 import {
 	EpubImportMode,
 	EpubImportResult,
@@ -27,6 +34,24 @@ import './epub-import.css';
 export type EpubImportDialogProps = Omit<DialogCardProps, 'headerLabel'>;
 
 const listLimit = 25;
+
+interface RuleChoice {
+	rule: Rule;
+	use: boolean;
+	nombre: string;
+	formula: string;
+	tope: boolean;
+}
+
+/** Plain text of the first documents of a book, where rules usually are. */
+function frontText(book: EpubBook) {
+	return book.documents
+		.slice(0, 14)
+		.map(d =>
+			(documentBody(d.doc).textContent ?? '').replace(/\s+/g, ' ').slice(0, 20000)
+		)
+		.filter(text => text.length > 40);
+}
 
 type ImageChoice = 'reduced' | 'original' | 'none';
 
@@ -64,6 +89,129 @@ function looksLikeGamebook(result: EpubImportResult) {
 	);
 }
 
+function RulesReview({
+	choices,
+	onChange
+}: {
+	choices: RuleChoice[];
+	onChange: (choices: RuleChoice[]) => void;
+}) {
+	const {t} = useTranslation();
+	const update = (index: number, change: Partial<RuleChoice>) =>
+		onChange(choices.map((c, i) => (i === index ? {...c, ...change} : c)));
+	const section = (kind: Rule['kind']) =>
+		choices
+			.map((choice, index) => ({choice, index}))
+			.filter(({choice}) => choice.rule.kind === kind);
+	const attributes = section('atributo');
+	const items = section('objeto');
+	const notes = section('nota');
+	const shared = attributes.find(
+		({choice}) => choice.rule.kind === 'atributo' && choice.rule.reparto
+	)?.choice.rule;
+
+	return (
+		<div className="epub-import-rules">
+			<strong>{t('dialogs.epubImport.rules.title')}</strong>
+			{choices.length === 0 ? (
+				<p>{t('dialogs.epubImport.rules.none')}</p>
+			) : (
+				<>
+					<p>{t('dialogs.epubImport.rules.intro')}</p>
+					<button
+						className="epub-import-rules-all"
+						onClick={() =>
+							onChange(
+								choices.map(c => ({...c, use: c.rule.kind !== 'nota'}))
+							)
+						}
+						type="button"
+					>
+						{t('dialogs.epubImport.rules.all')}
+					</button>
+					{attributes.length > 0 && (
+						<>
+							<em>{t('dialogs.epubImport.rules.attributes')}</em>
+							{attributes.map(({choice, index}) => (
+								<div className="epub-import-rule" key={index}>
+									<input
+										aria-label={choice.nombre}
+										checked={choice.use}
+										onChange={e => update(index, {use: e.target.checked})}
+										type="checkbox"
+									/>
+									<input
+										aria-label={t('dialogs.epubImport.rules.name')}
+										onChange={e => update(index, {nombre: e.target.value})}
+										value={choice.nombre}
+									/>
+									<input
+										aria-label={t('dialogs.epubImport.rules.formula')}
+										onChange={e => update(index, {formula: e.target.value})}
+										size={8}
+										value={choice.formula}
+									/>
+									<label>
+										<input
+											checked={choice.tope}
+											onChange={e => update(index, {tope: e.target.checked})}
+											type="checkbox"
+										/>{' '}
+										{t('dialogs.epubImport.rules.limit')}
+									</label>
+									<small title={t('dialogs.epubImport.rules.source')}>
+										«{choice.rule.source}»
+									</small>
+								</div>
+							))}
+							{shared && shared.kind === 'atributo' && (
+								<small>
+									{t('dialogs.epubImport.rules.shareNote', {
+										total: shared.reparto
+									})}
+								</small>
+							)}
+						</>
+					)}
+					{items.length > 0 && (
+						<>
+							<em>{t('dialogs.epubImport.rules.items')}</em>
+							{items.map(({choice, index}) => (
+								<div className="epub-import-rule" key={index}>
+									<input
+										aria-label={choice.nombre}
+										checked={choice.use}
+										onChange={e => update(index, {use: e.target.checked})}
+										type="checkbox"
+									/>
+									<input
+										aria-label={t('dialogs.epubImport.rules.name')}
+										onChange={e => update(index, {nombre: e.target.value})}
+										value={choice.nombre}
+									/>
+								</div>
+							))}
+						</>
+					)}
+					{notes.length > 0 && (
+						<>
+							<em>{t('dialogs.epubImport.rules.notes')}</em>
+							<small>{t('dialogs.epubImport.rules.notesHelp')}</small>
+							<ul>
+								{notes.map(({choice, index}) => (
+									<li key={index}>
+										<small>«{choice.rule.source}»</small>
+									</li>
+								))}
+							</ul>
+						</>
+					)}
+				</>
+			)}
+		</div>
+	);
+}
+
 export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 	const {onClose} = props;
 	const {i18n, t} = useTranslation();
@@ -77,6 +225,7 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 	const shrunkImages = React.useRef(new Map<string, Promise<string>>());
 	const [name, setName] = React.useState('');
 	const [result, setResult] = React.useState<EpubImportResult>();
+	const [choices, setChoices] = React.useState<RuleChoice[]>([]);
 	const [busy, setBusy] = React.useState(false);
 	const [error, setError] = React.useState<string>();
 	const options = React.useMemo(
@@ -116,6 +265,15 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 			);
 			setMode(looksLikeGamebook(asGamebook) ? 'paragraphs' : 'pages');
 			shrunkImages.current = new Map();
+			setChoices(
+				detectRules(frontText(loaded)).map(rule => ({
+					rule,
+					use: false,
+					nombre: rule.kind === 'nota' ? '' : rule.kind === 'objeto' ? rule.nombre : rule.nombre,
+					formula: rule.kind === 'atributo' ? rule.formula : '',
+					tope: rule.kind === 'atributo' ? rule.tope : false
+				}))
+			);
 			setBook(loaded);
 		} catch (e) {
 			setBook(undefined);
@@ -175,7 +333,30 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 			stories.map(story => story.name)
 		);
 
-		dispatch(importStories([{...result.story, name: storyName}], stories));
+		const used = choices.filter(c => c.use && c.nombre.trim() !== '');
+		const story = storyWithRules(
+			{...result.story, name: storyName},
+			used
+				.filter(c => c.rule.kind === 'atributo' && c.formula.trim() !== '')
+				.map(c => ({
+					nombre: c.nombre.trim(),
+					formula: c.formula.trim(),
+					tope: c.tope
+				})),
+			used.filter(c => c.rule.kind === 'objeto').map(c => c.nombre.trim()),
+			sheetTextsFrom(t),
+			{
+				mochila: t('dialogs.storyItems.texts.mochila'),
+				vacia: t('dialogs.storyItems.texts.vacia'),
+				obtenido: t('dialogs.storyItems.texts.obtenido'),
+				perdido: t('dialogs.storyItems.texts.perdido'),
+				necesitas: t('dialogs.storyItems.texts.necesitas'),
+				cerrar: t('dialogs.storyItems.texts.cerrar'),
+				mapa: t('dialogs.storyItems.texts.mapa')
+			}
+		);
+
+		dispatch(importStories([story], stories));
 		repairStories();
 		onClose();
 	}
@@ -274,6 +455,12 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 							{t('dialogs.epubImport.storyName')}
 						</TextInput>
 					</>
+				)}
+				{book && (
+					<RulesReview
+						choices={choices}
+						onChange={setChoices}
+					/>
 				)}
 				{busy && <p>{t('dialogs.epubImport.working')}</p>}
 				{report && !busy && (

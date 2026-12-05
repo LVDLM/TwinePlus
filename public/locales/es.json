@@ -582,6 +582,21 @@
 				"reduced": "Reducidas (recomendado: ocupan mucho menos)",
 				"original": "Originales",
 				"none": "Sin imágenes"
+			},
+			"rules": {
+				"title": "Reglas encontradas",
+				"intro": "He buscado reglas de juego en las primeras páginas. No se crea nada sin tu permiso: marca lo que quieras aplicar y corrige nombres o fórmulas.",
+				"none": "No he encontrado reglas numéricas en este libro. Puedes crear atributos y objetos más tarde desde la ficha y la mochila.",
+				"attributes": "Atributos de la ficha",
+				"items": "Objetos con los que empieza el personaje",
+				"notes": "Reglas de dados que no se pueden convertir solas",
+				"notesHelp": "Revísalas y márcalas en los pasajes con los botones de ficha.",
+				"shareNote": "El libro reparte {{total}} puntos entre varios atributos. Se reparten a partes iguales; el jugador aún no puede repartirlos.",
+				"all": "Marcar todo",
+				"name": "Nombre",
+				"formula": "Valor inicial (p. ej. 1d6+6)",
+				"limit": "No puede superar el valor inicial",
+				"source": "Fragmento del libro"
 			}
 		},
 		"storySounds": {
