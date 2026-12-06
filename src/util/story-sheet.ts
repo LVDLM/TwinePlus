@@ -24,6 +24,15 @@ export interface SheetAttribute {
 	tope: boolean;
 }
 
+/** Points the reader shares among some attributes when creating the character. */
+export interface SheetShare {
+	nombre: string;
+	total: number;
+	/** Least points each attribute of the group must get. */
+	minimo: number;
+	atributos: string[];
+}
+
 export interface SheetTexts {
 	hoja: string;
 	personaje: string;
@@ -41,6 +50,10 @@ export interface SheetTexts {
 	cerrar: string;
 	otros: string;
 	objetos: string;
+	repartoFalta: string;
+	repartoSobra: string;
+	repartoOk: string;
+	repartoMinimo: string;
 }
 
 export const defaultSheetTexts: SheetTexts = {
@@ -59,7 +72,11 @@ export const defaultSheetTexts: SheetTexts = {
 	sinNombre: 'aventurero',
 	cerrar: 'Cerrar',
 	otros: 'Otros atributos',
-	objetos: 'Objetos'
+	objetos: 'Objetos',
+	repartoFalta: '{nombre}: llevas {n} de {total} puntos. Te faltan {x}.',
+	repartoSobra: '{nombre}: llevas {n} de {total} puntos. Te pasas en {x}.',
+	repartoOk: '{nombre}: {total} puntos repartidos.',
+	repartoMinimo: '{nombre}: cada una necesita al menos {min} punto(s).'
 };
 
 /** The texts shown to readers, translated with the editor's function. */
@@ -363,6 +380,51 @@ export function formulaRange(formula: string): [number, number] | undefined {
 	return [Math.max(0, count + bonus), Math.max(0, count * sides + bonus)];
 }
 
+export function parseShares(script: string): SheetShare[] {
+	const match = /^window\.TwineFicha\.repartos = (\[.*\]);$/m.exec(
+		blockOf(script) ?? ''
+	);
+
+	if (!match) {
+		return [];
+	}
+
+	try {
+		return (JSON.parse(match[1]) as Partial<SheetShare>[])
+			.filter(r => typeof r.nombre === 'string' && Array.isArray(r.atributos))
+			.map(r => ({
+				nombre: r.nombre as string,
+				total: Math.max(0, Math.floor(Number(r.total) || 0)),
+				minimo: Math.max(0, Math.floor(Number(r.minimo) || 0)),
+				atributos: (r.atributos as unknown[]).filter(
+					(a): a is string => typeof a === 'string'
+				)
+			}));
+	} catch {
+		return [];
+	}
+}
+
+/** Keeps the shares that still make sense for the attributes there are. */
+export function cleanShares(shares: SheetShare[], attributes: SheetAttribute[]) {
+	const names = new Set(attributes.map(a => a.nombre));
+	const used = new Set<string>();
+
+	return shares
+		.map(share => ({
+			...share,
+			atributos: share.atributos.filter(name => {
+				if (!names.has(name) || used.has(name)) {
+					return false;
+				}
+
+				used.add(name);
+				return true;
+			})
+		}))
+		.filter(share => share.atributos.length >= 2 && share.total > 0);
+}
+
 export function parseSheet(script: string): SheetAttribute[] {
 	const match = /^window\.TwineFicha\.atributos = (\[.*\]);$/m.exec(
 		blockOf(script) ?? ''
@@ -408,7 +470,8 @@ export function sheetBlock(
 	texts: SheetTexts = defaultSheetTexts,
 	id = newMarkerId() + newMarkerId(),
 	creation = true,
-	design: SheetDesign = defaultDesign(attributes, texts)
+	design: SheetDesign = defaultDesign(attributes, texts),
+	shares: SheetShare[] = []
 ) {
 	return [
 		sheetBlockStart,
@@ -416,6 +479,7 @@ export function sheetBlock(
 		`window.TwineFicha.prueba = ${json(testDice)};`,
 		`window.TwineFicha.creacion = ${creation};`,
 		`window.TwineFicha.atributos = ${json(attributes)};`,
+		`window.TwineFicha.repartos = ${json(cleanShares(shares, attributes))};`,
 		designStatement(design),
 		sheetEngineCode,
 		sheetBlockEnd
@@ -429,7 +493,8 @@ export function scriptWithSheet(
 	testDice?: string,
 	texts?: SheetTexts,
 	creation = parseCreation(script),
-	design: SheetDesign | undefined = parseDesign(script)
+	design: SheetDesign | undefined = parseDesign(script),
+	shares: SheetShare[] = parseShares(script)
 ) {
 	const start = script.indexOf(sheetBlockStart);
 	const end = script.indexOf(sheetBlockEnd);
@@ -441,7 +506,8 @@ export function scriptWithSheet(
 				texts,
 				parseSheetId(script),
 				creation,
-				design ?? defaultDesign(attributes, texts)
+				design ?? defaultDesign(attributes, texts),
+				shares
 			)
 			: '';
 

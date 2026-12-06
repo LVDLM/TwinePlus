@@ -106,6 +106,20 @@ ${sheetRendererCode}
 	// A new game starts with a blank sheet that the reader fills in (unless the
 	// author turned that off, and then the dice are rolled for them).
 
+	// Attributes that share points get an equal split when nobody chooses.
+
+	function startValue(attribute) {
+		var shares = F.repartos || [];
+
+		for (var i = 0; i < shares.length; i++) {
+			if (shares[i].atributos.indexOf(attribute.nombre) !== -1) {
+				return Math.floor(shares[i].total / shares[i].atributos.length);
+			}
+		}
+
+		return Math.max(0, roll(attribute.formula));
+	}
+
 	function newGame() {
 		var blank = F.creacion !== false;
 
@@ -113,7 +127,7 @@ ${sheetRendererCode}
 		draft = {};
 
 		for (var i = 0; i < F.atributos.length; i++) {
-			var value = blank ? 0 : Math.max(0, roll(F.atributos[i].formula));
+			var value = blank ? 0 : startValue(F.atributos[i]);
 
 			state.atr[F.atributos[i].nombre] = {ini: value, act: value};
 		}
@@ -224,19 +238,104 @@ ${sheetRendererCode}
 		);
 		card.setAttribute('style', 'width:100%;max-width:760px;margin:auto');
 
+		var notes = document.createElement('div');
+		var shares = F.repartos || [];
+
+		notes.setAttribute('style', 'margin-top:12px;font:14px sans-serif');
+
+		function typed(name) {
+			var text = String(draft[name] || '').replace(/\\s+/g, '');
+
+			return /^[0-9]+$/.test(text) ? parseInt(text, 10) : -1;
+		}
+
+		function fill(text, values) {
+			return String(text).replace(/\\{(\\w+)\\}/g, function (all, key) {
+				return values[key] !== undefined ? values[key] : all;
+			});
+		}
+
+		// One line per group of shared points, and whether all of them are right.
+
+		function checkShares() {
+			var good = true;
+
+			notes.innerHTML = '';
+
+			for (var i = 0; i < shares.length; i++) {
+				var share = shares[i];
+				var sum = 0;
+				var low = false;
+
+				for (var j = 0; j < share.atributos.length; j++) {
+					var value = typed(share.atributos[j]);
+
+					sum += Math.max(0, value);
+
+					if (value < share.minimo) {
+						low = true;
+					}
+				}
+
+				var line = document.createElement('p');
+				var text;
+				var okay = false;
+
+				if (sum < share.total) {
+					text = T.repartoFalta || '{nombre}: llevas {n} de {total}. Te faltan {x}.';
+				} else if (sum > share.total) {
+					text = T.repartoSobra || '{nombre}: llevas {n} de {total}. Te pasas en {x}.';
+				} else if (low) {
+					text = T.repartoMinimo || '{nombre}: cada una necesita al menos {min}.';
+				} else {
+					text = T.repartoOk || '{nombre}: {total} puntos repartidos.';
+					okay = true;
+				}
+
+				good = good && okay;
+				line.textContent = fill(text, {
+					nombre: share.nombre,
+					n: sum,
+					total: share.total,
+					x: Math.abs(share.total - sum),
+					min: share.minimo
+				});
+				line.setAttribute(
+					'style',
+					'margin:4px 0;padding:8px 10px;border-radius:6px;color:#fff;background:' +
+						(okay ? '#2f855a' : '#b7791f')
+				);
+				notes.appendChild(line);
+			}
+
+			return good;
+		}
+
 		function ready() {
+			var good = checkShares();
+
 			for (var i = 0; i < F.atributos.length; i++) {
-				if (!/^[0-9]+$/.test(String(draft[F.atributos[i].nombre] || '').replace(/\\s+/g, ''))) {
+				if (typed(F.atributos[i].nombre) < 0) {
 					return false;
 				}
 			}
 
-			return true;
+			return good;
 		}
 
 		function refresh() {
 			start.disabled = !ready();
 			start.style.opacity = start.disabled ? '.5' : '1';
+		}
+
+		for (var g = 0; g < shares.length; g++) {
+			for (var k = 0; k < shares[g].atributos.length; k++) {
+				var member = find(shares[g].atributos[k]);
+
+				if (member) {
+					member.grupo = shares[g].nombre;
+				}
+			}
 		}
 
 		var creationHooks = hooks(refresh);
@@ -269,6 +368,7 @@ ${sheetRendererCode}
 			schedule();
 		};
 		card.appendChild(host);
+		card.appendChild(notes);
 		card.appendChild(start);
 		overlay.appendChild(card);
 		document.body.appendChild(overlay);
@@ -287,7 +387,7 @@ ${sheetRendererCode}
 
 		for (var i = 0; i < F.atributos.length; i++) {
 			if (!state.atr[F.atributos[i].nombre]) {
-				var value = Math.max(0, roll(F.atributos[i].formula));
+				var value = startValue(F.atributos[i]);
 
 				state.atr[F.atributos[i].nombre] = {ini: value, act: value};
 			}

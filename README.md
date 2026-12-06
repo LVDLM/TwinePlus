@@ -19,6 +19,7 @@ Es un *fork* de [klembot/twinejs](https://github.com/klembot/twinejs) (v2.12.1) 
 
 ### Importación de ePub
 - Convierte un libro en formato ePub en una historia de Twine (pasajes y enlaces), como punto de partida para adaptar libro-juegos existentes.
+- **Reparto de puntos:** el autor define un total (p. ej. 9) y los atributos que lo comparten, con un mínimo opcional por atributo. Al crear el personaje, el jugador ve avisos en directo («te faltan 2», «te pasas en 1») y no puede empezar hasta que cuadre.
 - Busca reglas en las primeras páginas (atributos con valor inicial o dados, puntos a repartir, equipo inicial) y las muestra en una pantalla de revisión: el autor marca y corrige lo que quiera aplicar; nada se crea sin su permiso. Las reglas de dados que no se pueden convertir solas se listan como referencia.
 
 ### Imágenes

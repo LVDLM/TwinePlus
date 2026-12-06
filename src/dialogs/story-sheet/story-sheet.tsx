@@ -25,6 +25,9 @@ import {
 	isValidFormula,
 	parseTestDice,
 	parseCreation,
+	parseShares,
+	cleanShares,
+	SheetShare,
 	parseDesign,
 	passagesWithSheet,
 	renameAttributeInText,
@@ -62,6 +65,9 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 			parseDesign(story.script) ??
 			defaultDesign(storySheet(story), sheetTextsFrom(t))
 	);
+	const [shares, setShares] = React.useState<SheetShare[]>(() =>
+		parseShares(story.script)
+	);
 	const [tab, setTab] = React.useState<'attributes' | 'design'>('attributes');
 	const [message, setMessage] = React.useState<string>();
 	const [highlighted, setHighlighted] = React.useState<number>();
@@ -72,6 +78,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	const diceRef = React.useRef(testDice);
 	const creationRef = React.useRef(creation);
 	const designRef = React.useRef(design);
+	const sharesRef = React.useRef(shares);
 	const usage = sheetUsage(story);
 	const support = soundSupport(story.storyFormat, story.storyFormatVersion);
 
@@ -80,6 +87,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	diceRef.current = testDice;
 	creationRef.current = creation;
 	designRef.current = design;
+	sharesRef.current = shares;
 
 	const save = React.useCallback(() => {
 		dispatch(
@@ -90,7 +98,8 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 					isValidFormula(diceRef.current) ? diceRef.current : defaultTestDice,
 					sheetTextsFrom(t),
 					creationRef.current,
-					designRef.current
+					designRef.current,
+					cleanShares(sharesRef.current, attributesRef.current)
 				)
 			})
 		);
@@ -108,7 +117,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 		const timeout = window.setTimeout(() => saveRef.current(), 400);
 
 		return () => window.clearTimeout(timeout);
-	}, [attributes, testDice, creation, design]);
+	}, [attributes, testDice, creation, design, shares]);
 	React.useEffect(
 		() => () => {
 			if (dirty.current) {
@@ -121,6 +130,15 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 	function change(next: SheetAttribute[]) {
 		dirty.current = true;
 		setAttributes(next);
+	}
+
+	function changeShares(next: SheetShare[]) {
+		dirty.current = true;
+		setShares(next);
+	}
+
+	function updateShare(index: number, props: Partial<SheetShare>) {
+		changeShares(shares.map((s, i) => (i === index ? {...s, ...props} : s)));
 	}
 
 	function changeDesign(next: SheetDesign) {
@@ -198,6 +216,12 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 		}
 
 		update(oldName, {nombre: name});
+		changeShares(
+			shares.map(share => ({
+				...share,
+				atributos: share.atributos.map(a => (a === oldName ? name : a))
+			}))
+		);
 		changeDesign({
 			...designRef.current,
 			bloques: designRef.current.bloques.map(piece =>
@@ -205,6 +229,10 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 			)
 		});
 		return true;
+	}
+
+	function shareOf(name: string) {
+		return shares.find(share => share.atributos.includes(name));
 	}
 
 	function highlight(ids: string[]) {
@@ -337,6 +365,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 										{t('dialogs.storySheet.formula')}
 										<input
 											className={valid ? '' : 'invalid'}
+											disabled={shareOf(attribute.nombre) !== undefined}
 											onChange={e =>
 												update(attribute.nombre, {formula: e.target.value})
 											}
@@ -385,6 +414,111 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 						);
 					})}
 				</ul>
+				<div className="story-sheet-shares">
+					<strong>{t('dialogs.storySheet.shares.title')}</strong>
+					<p className="story-sheet-hint">{t('dialogs.storySheet.shares.hint')}</p>
+					{shares.map((share, index) => (
+						<div className="story-sheet-share" key={index}>
+							<div className="story-sheet-row">
+								<label>
+									{t('dialogs.storySheet.shares.name')}
+									<input
+										onChange={e => updateShare(index, {nombre: e.target.value})}
+										type="text"
+										value={share.nombre}
+									/>
+								</label>
+								<label>
+									{t('dialogs.storySheet.shares.total')}
+									<input
+										min="1"
+										onChange={e =>
+											updateShare(index, {total: Number(e.target.value) || 0})
+										}
+										type="number"
+										value={share.total}
+									/>
+								</label>
+								<label>
+									{t('dialogs.storySheet.shares.minimum')}
+									<input
+										min="0"
+										onChange={e =>
+											updateShare(index, {minimo: Number(e.target.value) || 0})
+										}
+										type="number"
+										value={share.minimo}
+									/>
+								</label>
+								<IconButton
+									icon={<IconTrash />}
+									label={t('dialogs.storySheet.shares.remove')}
+									onClick={() => changeShares(shares.filter((_, i) => i !== index))}
+								/>
+							</div>
+							<div className="story-sheet-row">
+								<span className="story-sheet-hint">
+									{t('dialogs.storySheet.shares.members')}
+								</span>
+								{attributes.map(attribute => {
+									const other = shareOf(attribute.nombre);
+									const taken = other !== undefined && other !== share;
+
+									return (
+										<label
+											key={attribute.nombre}
+											title={
+												taken
+													? t('dialogs.storySheet.shares.inShare', {
+														name: other?.nombre
+													})
+													: ''
+											}
+										>
+											<input
+												checked={share.atributos.includes(attribute.nombre)}
+												disabled={taken}
+												onChange={e =>
+													updateShare(index, {
+														atributos: e.target.checked
+															? [...share.atributos, attribute.nombre]
+															: share.atributos.filter(a => a !== attribute.nombre)
+													})
+												}
+												type="checkbox"
+											/>
+											{attribute.nombre}
+										</label>
+									);
+								})}
+							</div>
+							{share.atributos.length < 2 && (
+								<p className="story-sheet-warning">
+									{t('dialogs.storySheet.shares.needTwo')}
+								</p>
+							)}
+						</div>
+					))}
+					<IconButton
+						disabled={attributes.length < 2}
+						icon={<IconPlus />}
+						label={t('dialogs.storySheet.shares.add')}
+						onClick={() =>
+							changeShares([
+								...shares,
+								{
+									nombre: t('dialogs.storySheet.shares.defaultName'),
+									total: 9,
+									minimo: 0,
+									atributos: []
+								}
+							])
+						}
+					/>
+					{shares.length > 0 && (
+						<p className="story-sheet-hint">{t('dialogs.storySheet.shares.equal')}</p>
+					)}
+				</div>
 				<p className="story-sheet-hint">{t('dialogs.storySheet.startNote')}</p>
 				</>}
 			</div>

@@ -6,7 +6,12 @@ import {
 	safeItemName,
 	scriptWithItems
 } from '../story-items';
-import {SheetAttribute, SheetTexts, scriptWithSheet} from '../story-sheet';
+import {
+	SheetAttribute,
+	SheetShare,
+	SheetTexts,
+	scriptWithSheet
+} from '../story-sheet';
 
 /**
  * Applies the rules an author accepted to an imported story: attributes go to
@@ -18,13 +23,22 @@ export function storyWithRules(
 	attributes: SheetAttribute[],
 	items: string[],
 	sheetTexts: SheetTexts,
-	itemTexts: ItemTexts
+	itemTexts: ItemTexts,
+	shares: SheetShare[] = []
 ): Story {
 	let script = story.script;
 	let passages = story.passages;
 
 	if (attributes.length > 0) {
-		script = scriptWithSheet(script, attributes, undefined, sheetTexts);
+		script = scriptWithSheet(
+			script,
+			attributes,
+			undefined,
+			sheetTexts,
+			undefined,
+			undefined,
+			shares
+		);
 	}
 
 	const names = Array.from(

@@ -43,6 +43,30 @@ interface RuleChoice {
 	tope: boolean;
 }
 
+/** The points the book lets you share, as one group of attributes. */
+function sharesFrom(used: RuleChoice[], name: string) {
+	const members = used.filter(
+		c =>
+			c.rule.kind === 'atributo' &&
+			c.rule.reparto !== undefined &&
+			c.formula.trim() !== ''
+	);
+	const total = members.length > 0 && members[0].rule.kind === 'atributo'
+		? members[0].rule.reparto ?? 0
+		: 0;
+
+	return members.length >= 2 && total > 0
+		? [
+			{
+				nombre: name,
+				total,
+				minimo: 0,
+				atributos: members.map(c => c.nombre.trim())
+			}
+		]
+		: [];
+}
+
 /** Plain text of the first documents of a book, where rules usually are. */
 function frontText(book: EpubBook) {
 	return book.documents
@@ -353,7 +377,8 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 				necesitas: t('dialogs.storyItems.texts.necesitas'),
 				cerrar: t('dialogs.storyItems.texts.cerrar'),
 				mapa: t('dialogs.storyItems.texts.mapa')
-			}
+			},
+			sharesFrom(used, t('dialogs.storySheet.shares.defaultName'))
 		);
 
 		dispatch(importStories([story], stories));

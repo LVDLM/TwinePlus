@@ -1,4 +1,6 @@
 import {
+	cleanShares,
+	parseShares,
 	adventurePreset,
 	cleanDesign,
 	defaultDesign,
@@ -155,5 +157,36 @@ describe('story sheet', () => {
 			{id: 'a', tipo: 'casillas', ancho: 12, cantidad: 1}
 		]);
 		expect(cleanDesign(undefined)).toBeUndefined();
+	});
+});
+
+describe('point sharing', () => {
+	const attributes = [
+		{nombre: 'Lucha', formula: '3', tope: true},
+		{nombre: 'Observación', formula: '3', tope: true},
+		{nombre: 'Esfuerzo', formula: '3', tope: true}
+	];
+	const shares = [
+		{
+			nombre: 'Habilidad',
+			total: 9,
+			minimo: 1,
+			atributos: ['Lucha', 'Observación', 'Esfuerzo']
+		}
+	];
+
+	it('is stored with the sheet and read back', () => {
+		const script = scriptWithSheet('', attributes, undefined, undefined, true, undefined, shares);
+
+		expect(parseShares(script)).toEqual(shares);
+		// Rebuilding the sheet keeps it.
+		expect(parseShares(scriptWithSheet(script, attributes))).toEqual(shares);
+	});
+
+	it('drops groups that no longer make sense', () => {
+		expect(
+			cleanShares(shares, [attributes[0], attributes[1]])[0].atributos
+		).toEqual(['Lucha', 'Observación']);
+		expect(cleanShares(shares, [attributes[0]])).toEqual([]);
 	});
 });

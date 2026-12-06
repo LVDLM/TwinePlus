@@ -591,7 +591,7 @@
 				"items": "Objetos con los que empieza el personaje",
 				"notes": "Reglas de dados que no se pueden convertir solas",
 				"notesHelp": "Revísalas y márcalas en los pasajes con los botones de ficha.",
-				"shareNote": "El libro reparte {{total}} puntos entre varios atributos. Se reparten a partes iguales; el jugador aún no puede repartirlos.",
+				"shareNote": "El libro reparte {{total}} puntos entre varios atributos. Si los aceptas se crea un reparto: el jugador los reparte al crear su personaje y recibe avisos si falta o sobra.",
 				"all": "Marcar todo",
 				"name": "Nombre",
 				"formula": "Valor inicial (p. ej. 1d6+6)",
@@ -755,13 +755,31 @@
 				"sinNombre": "aventurero",
 				"cerrar": "Cerrar",
 				"otros": "Otros atributos",
-				"objetos": "Objetos"
+				"objetos": "Objetos",
+				"repartoFalta": "{nombre}: llevas {n} de {total} puntos. Te faltan {x}.",
+				"repartoSobra": "{nombre}: llevas {n} de {total} puntos. Te pasas en {x}.",
+				"repartoOk": "{nombre}: {total} puntos repartidos.",
+				"repartoMinimo": "{nombre}: cada una necesita al menos {min} punto(s)."
 			},
 			"creation": "Pantalla de creación del personaje al empezar",
 			"creationHint": "El lector empieza con la ficha en blanco: escribe su nombre y, para cada atributo, pulsa «Tirar» las veces que quiera o escribe el valor. Si lo desactivas, los atributos se tiran solos al empezar.",
 			"tabs": {
 				"attributes": "Atributos",
 				"design": "Diseño de la ficha"
+			},
+			"shares": {
+				"title": "Reparto de puntos",
+				"hint": "El jugador reparte un total de puntos entre varios atributos al crear su personaje. Si falta o sobra, ve un aviso y no puede empezar hasta que cuadre. Estos atributos no usan fórmula ni dados.",
+				"add": "Añadir reparto",
+				"name": "Nombre del reparto",
+				"total": "Puntos a repartir",
+				"minimum": "Mínimo por atributo",
+				"members": "Atributos que se reparten",
+				"remove": "Quitar reparto",
+				"defaultName": "Puntos de habilidad",
+				"inShare": "Se reparte en «{{name}}»",
+				"needTwo": "Marca al menos dos atributos; si no, el reparto no se guardará.",
+				"equal": "Si el jugador no crea la ficha, se reparten a partes iguales."
 			}
 		},
 		"sheetDesigner": {

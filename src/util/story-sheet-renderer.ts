@@ -136,7 +136,11 @@ function twineFichaRender(host, design, attrs, data, hooks, T) {
 			hooks.onValor(name, input.value);
 		};
 		wrap.appendChild(input);
-		wrap.appendChild(dice);
+
+		if (!(attribute && attribute.grupo)) {
+			wrap.appendChild(dice);
+		}
+
 		parent.appendChild(wrap);
 	}
 

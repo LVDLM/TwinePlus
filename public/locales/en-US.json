@@ -583,7 +583,7 @@
 				"items": "Items the character starts with",
 				"notes": "Dice rules that can't be converted automatically",
 				"notesHelp": "Review them and mark them in the passages with the sheet buttons.",
-				"shareNote": "The book shares {{total}} points among several attributes. They are split equally; players can't share them yet.",
+				"shareNote": "The book shares {{total}} points among several attributes. If you accept them a point sharing is created: players share the points when creating their character and get warnings if they are short or over.",
 				"all": "Select all",
 				"name": "Name",
 				"formula": "Starting value (e.g. 1d6+6)",
@@ -747,13 +747,31 @@
 				"sinNombre": "adventurer",
 				"cerrar": "Close",
 				"otros": "Other attributes",
-				"objetos": "Items"
+				"objetos": "Items",
+				"repartoFalta": "{nombre}: you have used {n} of {total} points. {x} left to give.",
+				"repartoSobra": "{nombre}: you have used {n} of {total} points. You are {x} over.",
+				"repartoOk": "{nombre}: {total} points shared out.",
+				"repartoMinimo": "{nombre}: each one needs at least {min} point(s)."
 			},
 			"creation": "Character creation screen at the start",
 			"creationHint": "The reader starts with a blank sheet: they type a name and, for each attribute, press “Roll” as often as they like or type the value. If you turn it off, attributes are rolled automatically at the start.",
 			"tabs": {
 				"attributes": "Attributes",
 				"design": "Sheet design"
+			},
+			"shares": {
+				"title": "Point sharing",
+				"hint": "Players share a total of points among several attributes when they create their character. If points are missing or in excess they see a warning and can't start until it adds up. These attributes use no formula or dice.",
+				"add": "Add point sharing",
+				"name": "Sharing name",
+				"total": "Points to share",
+				"minimum": "Minimum per attribute",
+				"members": "Attributes that share the points",
+				"remove": "Remove sharing",
+				"defaultName": "Skill points",
+				"inShare": "Shared in “{{name}}”",
+				"needTwo": "Tick at least two attributes, or the sharing won't be saved.",
+				"equal": "If the player doesn't create the sheet, the points are split equally."
 			}
 		},
 		"sheetDesigner": {
