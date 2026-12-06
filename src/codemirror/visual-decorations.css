@@ -136,9 +136,18 @@
 
 .visual-image {
 	cursor: pointer;
-	display: inline-block;
+	display: block;
 	max-width: 100%;
-	vertical-align: bottom;
+	padding: 4px 0;
+}
+
+.visual-image-chip {
+	background: var(--faint-blue, #eef);
+	border-radius: var(--corner-round);
+	cursor: pointer;
+	font-family: var(--font-system);
+	font-size: 80%;
+	padding: 0 0.4em;
 }
 
 .visual-image img {

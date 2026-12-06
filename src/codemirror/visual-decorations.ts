@@ -36,7 +36,7 @@ export interface VisualDecorationOptions {
 }
 
 interface VisualState {
-	marks: CodeMirror.TextMarker[];
+	marks: {clear(): void}[];
 	lineClasses: {line: CodeMirror.LineHandle; className: string}[];
 	tokens: VisualToken[];
 	revealedKey: string;
@@ -178,6 +178,23 @@ function imageWidget(
 
 	el.onmousedown = moveCursorInto(editor, token.from + 1);
 	el.title = token.src ?? '';
+	return el;
+}
+
+/**
+ * A small inline stand-in for an image. The picture itself is shown below the
+ * line: tall widgets in the middle of wrapped text confuse CodeMirror, which
+ * then puts the cursor and the edits in the wrong place.
+ */
+function imageChip(editor: CodeMirror.Editor, token: VisualToken) {
+	const el = document.createElement('span');
+	const src = token.src ?? '';
+	const name = token.alt || (src.startsWith('data:') ? '' : src.split('/').pop());
+
+	el.className = 'visual-image-chip';
+	el.textContent = `🖼 ${name || '…'}`;
+	el.title = src.startsWith('data:') ? '' : src;
+	el.onmousedown = moveCursorInto(editor, token.from + 1);
 	return el;
 }
 
@@ -414,16 +431,29 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 					break;
 
 				case 'image':
-					if (revealed) {
-						mark(token.from, token.to, {className: 'visual-image-source'});
-					} else {
+					{
 						const src = token.src ?? '';
 						const occurrence = usedImageKeys.get(src) ?? 0;
 
 						usedImageKeys.set(src, occurrence + 1);
-						mark(token.from, token.to, {
-							replacedWith: imageWidget(editor, token, state, occurrence)
-						});
+
+						if (revealed) {
+							mark(token.from, token.to, {className: 'visual-image-source'});
+						} else {
+							mark(token.from, token.to, {
+								replacedWith: imageChip(editor, token)
+							});
+						}
+
+						if (token.to > token.from) {
+							state.marks.push(
+								doc.addLineWidget(
+									pos(token.to).line,
+									imageWidget(editor, token, state, occurrence),
+									{coverGutter: false, noHScroll: true}
+								)
+							);
+						}
 					}
 					break;
 
