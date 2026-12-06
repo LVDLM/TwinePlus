@@ -180,6 +180,7 @@ ${sheetRendererCode}
 
 		return {
 			modo: mode,
+			repartos: F.repartos || [],
 			valores: state.atr,
 			borrador: draft,
 			nombre: state.nombre,
@@ -238,10 +239,7 @@ ${sheetRendererCode}
 		);
 		card.setAttribute('style', 'width:100%;max-width:760px;margin:auto');
 
-		var notes = document.createElement('div');
 		var shares = F.repartos || [];
-
-		notes.setAttribute('style', 'margin-top:12px;font:14px sans-serif');
 
 		function typed(name) {
 			var text = String(draft[name] || '').replace(/\\s+/g, '');
@@ -249,70 +247,8 @@ ${sheetRendererCode}
 			return /^[0-9]+$/.test(text) ? parseInt(text, 10) : -1;
 		}
 
-		function fill(text, values) {
-			return String(text).replace(/\\{(\\w+)\\}/g, function (all, key) {
-				return values[key] !== undefined ? values[key] : all;
-			});
-		}
-
-		// One line per group of shared points, and whether all of them are right.
-
-		function checkShares() {
-			var good = true;
-
-			notes.innerHTML = '';
-
-			for (var i = 0; i < shares.length; i++) {
-				var share = shares[i];
-				var sum = 0;
-				var low = false;
-
-				for (var j = 0; j < share.atributos.length; j++) {
-					var value = typed(share.atributos[j]);
-
-					sum += Math.max(0, value);
-
-					if (value < share.minimo) {
-						low = true;
-					}
-				}
-
-				var line = document.createElement('p');
-				var text;
-				var okay = false;
-
-				if (sum < share.total) {
-					text = T.repartoFalta || '{nombre}: llevas {n} de {total}. Te faltan {x}.';
-				} else if (sum > share.total) {
-					text = T.repartoSobra || '{nombre}: llevas {n} de {total}. Te pasas en {x}.';
-				} else if (low) {
-					text = T.repartoMinimo || '{nombre}: cada una necesita al menos {min}.';
-				} else {
-					text = T.repartoOk || '{nombre}: {total} puntos repartidos.';
-					okay = true;
-				}
-
-				good = good && okay;
-				line.textContent = fill(text, {
-					nombre: share.nombre,
-					n: sum,
-					total: share.total,
-					x: Math.abs(share.total - sum),
-					min: share.minimo
-				});
-				line.setAttribute(
-					'style',
-					'margin:4px 0;padding:8px 10px;border-radius:6px;color:#fff;background:' +
-						(okay ? '#2f855a' : '#b7791f')
-				);
-				notes.appendChild(line);
-			}
-
-			return good;
-		}
-
 		function ready() {
-			var good = checkShares();
+			var good = host.tfReparto ? host.tfReparto(draft) : true;
 
 			for (var i = 0; i < F.atributos.length; i++) {
 				if (typed(F.atributos[i].nombre) < 0) {
@@ -346,7 +282,9 @@ ${sheetRendererCode}
 		start.setAttribute(
 			'style',
 			'display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:12px;border:none;' +
-				'border-radius:8px;background:#2b6cb0;color:#fff;font:bold 16px sans-serif;cursor:pointer'
+				'border-radius:8px;background:' + (design().tema.acento || '#2b6cb0') + ';color:' +
+				(design().tema.fondo || '#fff') + ';font:bold 16px ' + (TF_FUENTES[design().tema.fuente] || 'sans-serif') +
+				';cursor:pointer'
 		);
 		start.onclick = function () {
 			if (!ready()) {
@@ -368,7 +306,6 @@ ${sheetRendererCode}
 			schedule();
 		};
 		card.appendChild(host);
-		card.appendChild(notes);
 		card.appendChild(start);
 		overlay.appendChild(card);
 		document.body.appendChild(overlay);

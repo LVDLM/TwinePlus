@@ -20,6 +20,7 @@ import {
 	sheetBorders,
 	sheetFonts,
 	sheetPieceTypes,
+	SheetShare,
 	SheetTexts
 } from '../../util/story-sheet';
 import {sheetRendererCode} from '../../util/story-sheet-renderer';
@@ -34,6 +35,7 @@ export interface SheetDesignerProps {
 	design: SheetDesign;
 	onApplyTemplate: (id: SheetTemplateId) => void;
 	onChange: (design: SheetDesign) => void;
+	shares: SheetShare[];
 	story: Story;
 	texts: SheetTexts;
 }
@@ -63,7 +65,8 @@ function fileToDataUri(file: Blob) {
 }
 
 export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
-	const {attributes, design, onApplyTemplate, onChange, story, texts} = props;
+	const {attributes, design, onApplyTemplate, onChange, shares, story, texts} =
+		props;
 	const {t} = useTranslation();
 	const [mode, setMode] = React.useState<'crear' | 'juego'>('juego');
 	const [template, setTemplate] = React.useState<SheetTemplateId>('fantasia');
@@ -91,14 +94,30 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 			values[attribute.nombre] = {ini, act: Math.max(0, ini - Math.ceil(ini / 4))};
 		}
 
+		// Shared points: a sample one point short, to show the warning style.
+
+		const draft: Record<string, string> = {};
+
+		for (const share of shares) {
+			const each = Math.floor(share.total / share.atributos.length);
+
+			share.atributos.forEach((name, index) => {
+				draft[name] = String(Math.max(0, index === 0 ? each - 1 : each));
+			});
+		}
+
 		render(
 			host,
 			design,
-			attributes,
+			attributes.map(a => ({
+				...a,
+				grupo: shares.find(share => share.atributos.includes(a.nombre))?.nombre
+			})),
 			{
 				modo: mode,
+				repartos: shares,
 				valores: values,
-				borrador: {},
+				borrador: draft,
 				nombre: t('dialogs.sheetDesigner.sampleName'),
 				campos: {},
 				marcas: {},
@@ -122,7 +141,7 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 			},
 			texts
 		);
-	}, [attributes, design, items, mode, t, texts]);
+	}, [attributes, design, items, mode, shares, t, texts]);
 
 	function setPieces(pieces: SheetPiece[]) {
 		onChange({...design, bloques: pieces});

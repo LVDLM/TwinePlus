@@ -268,6 +268,7 @@ export const StorySheetDialog: React.FC<StorySheetDialogProps> = props => {
 						design={design}
 						onApplyTemplate={applyTemplate}
 						onChange={changeDesign}
+						shares={cleanShares(shares, attributes)}
 						story={story}
 						texts={sheetTextsFrom(t)}
 					/>

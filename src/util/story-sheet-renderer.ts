@@ -56,6 +56,14 @@ function twineFichaEstilo() {
 		'.tf-lista li{border-bottom:1px solid var(--tf-a);min-height:1.8em;padding:2px 0}',
 		'.tf-b img{max-width:100%;max-height:var(--tf-h,170px);display:block;margin:0 auto}',
 		'.tf-fijo{font-size:.85em;opacity:.9;white-space:pre-wrap}',
+		'.tf-b-reparto .tf-barra{margin:4px 0}',
+		'.tf-b-reparto .tf-fijo{opacity:1;font-weight:bold}',
+		'.tf-rep-mal{border-style:dashed!important}',
+		'.tf-rep-sobra .tf-barra>span{background:repeating-linear-gradient(45deg,var(--tf-a),var(--tf-a) 6px,transparent 6px,transparent 12px)}',
+		'.tf-hoja .tf-rep-ok{background:var(--tf-a);color:var(--tf-f)}',
+		'.tf-rep-ok .tf-et{color:var(--tf-f)}',
+		'.tf-rep-ok .tf-barra{border-color:var(--tf-f)}',
+		'.tf-rep-ok .tf-barra>span{background:var(--tf-f)}',
 		'@media (max-width:560px){.tf-hoja .tf-b{grid-column:span 12!important}}'
 	];
 
@@ -109,6 +117,10 @@ function twineFichaRender(host, design, attrs, data, hooks, T) {
 	function box(block, type) {
 		var width = Math.max(1, Math.min(12, parseInt(block.ancho, 10) || 12));
 		var node = h('div', 'tf-b tf-b-' + type + ' tf-c' + width);
+
+		if (block.atributo) {
+			node.setAttribute('data-atributo', block.atributo);
+		}
 
 		root.appendChild(node);
 		return node;
@@ -322,6 +334,98 @@ function twineFichaRender(host, design, attrs, data, hooks, T) {
 		node.appendChild(list);
 	}
 
+	// Points the reader shares among attributes: one themed block per group
+	// with a bar and a message, updated as the reader types.
+
+	function fill(text, values) {
+		return String(text).replace(/\\{(\\w+)\\}/g, function (all, key) {
+			return values[key] !== undefined ? values[key] : all;
+		});
+	}
+
+	function reparto() {
+		var shares = crear ? data.repartos || [] : [];
+		var parts = [];
+
+		shares.forEach(function (share) {
+			var node = h('div', 'tf-b tf-b-reparto tf-c12');
+			var title = h('span', 'tf-et', share.nombre);
+			var bar = h('div', 'tf-barra');
+			var fillBar = h('span');
+			var message = h('div', 'tf-fijo');
+
+			bar.appendChild(fillBar);
+			node.appendChild(title);
+			node.appendChild(bar);
+			node.appendChild(message);
+
+			// Right below the last block of an attribute of the group.
+
+			var last = null;
+			var children = root.children;
+
+			for (var c = 0; c < children.length; c++) {
+				var owner = children[c].getAttribute('data-atributo');
+
+				if (owner && share.atributos.indexOf(owner) !== -1) {
+					last = children[c];
+				}
+			}
+
+			root.insertBefore(node, last ? last.nextSibling : null);
+			parts.push({share: share, node: node, fill: fillBar, message: message});
+		});
+
+		root.tfReparto = function (draft) {
+			var good = true;
+
+			parts.forEach(function (part) {
+				var share = part.share;
+				var sum = 0;
+				var low = false;
+
+				share.atributos.forEach(function (name) {
+					var text = String((draft || {})[name] || '').replace(/\\s+/g, '');
+					var value = /^[0-9]+$/.test(text) ? parseInt(text, 10) : -1;
+
+					sum += Math.max(0, value);
+
+					if (value < share.minimo) {
+						low = true;
+					}
+				});
+
+				var key = sum < share.total ? 'Falta' : sum > share.total ? 'Sobra' : low ? 'Minimo' : 'Ok';
+				var texts = {
+					Falta: T.repartoFalta || '{nombre}: llevas {n} de {total} puntos. Te faltan {x}.',
+					Sobra: T.repartoSobra || '{nombre}: llevas {n} de {total} puntos. Te pasas en {x}.',
+					Minimo: T.repartoMinimo || '{nombre}: cada una necesita al menos {min} punto(s).',
+					Ok: T.repartoOk || '{nombre}: {total} puntos repartidos.'
+				};
+
+				good = good && key === 'Ok';
+				part.fill.style.width = Math.min(100, Math.round((sum * 100) / Math.max(1, share.total))) + '%';
+				part.node.className =
+					'tf-b tf-b-reparto tf-c12 ' +
+					(key === 'Ok' ? 'tf-rep-ok' : 'tf-rep-mal') +
+					(key === 'Sobra' ? ' tf-rep-sobra' : '');
+				part.message.textContent =
+					(key === 'Ok' ? '\\u2713 ' : '\\u26A0 ') +
+					fill(texts[key], {
+						nombre: share.nombre,
+						n: sum,
+						total: share.total,
+						x: Math.abs(share.total - sum),
+						min: share.minimo
+					});
+			});
+
+			return good;
+		};
+		root.tfReparto(data.borrador);
+		host.tfReparto = root.tfReparto;
+	}
+
 	function render() {
 		var font = TF_FUENTES[theme.fuente] || TF_FUENTES.clasica;
 
@@ -410,4 +514,5 @@ function twineFichaRender(host, design, attrs, data, hooks, T) {
 	}
 
 	render();
+	reparto();
 }`;
