@@ -367,7 +367,8 @@
 					"summary": "Shown if: {{condition}}",
 					"invalid": "The condition isn't valid.",
 					"placeholder": "conditional text"
-				}
+				},
+				"linkRemove": "Remove the link (the text stays)"
 			}
 		},
 		"passageTags": {

@@ -20,6 +20,7 @@ export interface VisualDecorationOptions {
 	resolveImageSrc: (src: string) => string;
 	/** Label used for links in the visual view, e.g. "Go to". */
 	linkTargetLabel?: string;
+	linkRemoveLabel?: string;
 	/** Text of the chip that shows a sound marker, e.g. "Effect: Growl". */
 	soundLabel?: (role: string, track: string) => string;
 	/** Whether a track exists in the story's sounds; missing ones are flagged. */
@@ -150,6 +151,29 @@ function linkWidget(
 
 	el.title = `${options.linkTargetLabel ?? '→'} ${token.target ?? ''}`;
 	el.addEventListener('mousedown', moveCursorInto(editor, token.from + 2));
+
+	// A button to unlink: the link markup goes away and its text stays.
+
+	const remove = document.createElement('span');
+
+	remove.className = 'visual-link-remove';
+	remove.textContent = '×';
+	remove.title = options.linkRemoveLabel ?? '×';
+	remove.setAttribute('role', 'button');
+	remove.addEventListener('mousedown', event => {
+		event.preventDefault();
+		event.stopPropagation();
+
+		const doc = editor.getDoc();
+
+		doc.replaceRange(
+			token.text ?? '',
+			doc.posFromIndex(token.from),
+			doc.posFromIndex(token.to)
+		);
+		editor.focus();
+	});
+	el.appendChild(remove);
 
 	return el;
 }

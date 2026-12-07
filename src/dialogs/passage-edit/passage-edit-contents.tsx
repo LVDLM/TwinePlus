@@ -104,6 +104,7 @@ export const PassageEditContents: React.FC<
 			enableVisualDecorations(cmEditor, {
 				dialect,
 				linkTargetLabel: t('dialogs.passageEdit.visual.linkGoesTo'),
+				linkRemoveLabel: t('dialogs.passageEdit.visual.linkRemove'),
 				soundLabel: (role, track) =>
 					role === 'parar'
 						? t('dialogs.passageEdit.visual.sound.roles.parar')

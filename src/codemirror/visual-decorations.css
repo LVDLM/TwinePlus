@@ -294,3 +294,19 @@
 	border-color: #e3cf7a;
 	color: #6a5a10;
 }
+
+.visual-link-remove {
+	border-radius: 999px;
+	color: var(--dark-gray);
+	cursor: pointer;
+	font-family: var(--font-system);
+	margin-left: 0.4em;
+	opacity: 0.5;
+	padding: 0 0.3em;
+}
+
+.visual-link-remove:hover {
+	background: var(--dark-blue);
+	color: white;
+	opacity: 1;
+}

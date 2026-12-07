@@ -370,7 +370,8 @@
 					"summary": "Se muestra si: {{condition}}",
 					"invalid": "La condición no es válida.",
 					"placeholder": "texto condicionado"
-				}
+				},
+				"linkRemove": "Quitar el enlace (se conserva el texto)"
 			}
 		},
 		"passageTags": {
