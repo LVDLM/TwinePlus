@@ -119,6 +119,11 @@ function moveCursorInto(editor: CodeMirror.Editor, index: number) {
 		event.stopPropagation();
 		editor.focus();
 		editor.getDoc().setCursor(editor.getDoc().posFromIndex(index));
+
+		// The widgets change size when the markup is revealed: measure again
+		// so the cursor is drawn where it really is.
+
+		window.requestAnimationFrame(() => editor.refresh());
 	};
 }
 
@@ -149,6 +154,30 @@ function linkWidget(
 	return el;
 }
 
+/**
+ * Gives the picture fixed pixel dimensions. CodeMirror measures a new widget
+ * in a detached container where percentage limits resolve differently, and a
+ * wrong height there shifts the cursor and clicks on the lines below.
+ */
+function sizeImage(editor: CodeMirror.Editor, img: HTMLImageElement) {
+	if (!img.naturalWidth || !img.naturalHeight) {
+		return;
+	}
+
+	const available = Math.max(
+		80,
+		editor.getScrollerElement().clientWidth - 40
+	);
+	const scale = Math.min(
+		1,
+		available / img.naturalWidth,
+		320 / img.naturalHeight
+	);
+
+	img.style.width = `${Math.round(img.naturalWidth * scale)}px`;
+	img.style.height = `${Math.round(img.naturalHeight * scale)}px`;
+}
+
 function imageWidget(
 	editor: CodeMirror.Editor,
 	token: VisualToken,
@@ -167,13 +196,22 @@ function imageWidget(
 
 		img.src = resolved;
 		img.alt = token.alt ?? '';
-		img.addEventListener('load', () => editor.refresh());
+		img.addEventListener('load', () => {
+			sizeImage(editor, img);
+			editor.refresh();
+		});
 		img.addEventListener('error', () => {
 			el!.classList.add('broken');
 			el!.setAttribute('data-src', token.src ?? '');
 		});
 		el.appendChild(img);
 		state.imageCache.set(key, el);
+	}
+
+	const picture = el.querySelector('img');
+
+	if (picture) {
+		sizeImage(editor, picture);
 	}
 
 	el.onmousedown = moveCursorInto(editor, token.from + 1);
