@@ -441,4 +441,97 @@ describe('helpers', () => {
 		expect(first?.text).toContain('pasa al [[2]]');
 		expect(first?.text).toContain('pasa al [[3]]');
 	});
+
+	describe('scanned gamebooks', () => {
+		const heading = (n: number) => `<h4><b>${n}</b></h4>`;
+		const para = (text: string) => `<p><span>${text}</span></p>`;
+
+		it('recovers a section whose number was lost after an illustration', async () => {
+			const book = await makeEpub({
+				'main.xhtml': xhtml(
+					heading(1) +
+						para('Entras en la sala. Pasa al <b>2</b>.') +
+						heading(2) +
+						para('Ves una puerta. Si la abres, pasa al <b>4</b>.') +
+						para('Si no, pasa al <b>3</b>.') +
+						'<div><img src="a.png" alt=""/></div>' +
+						para('El guardia te ve y te ataca. Pasa al <b>4</b>.') +
+						heading(4) +
+						para('Fin.')
+				)
+			});
+			const {story, report} = await epubToStory(book, {
+				...harlowe,
+				mode: 'paragraphs'
+			});
+			const third = story.passages.find(p => p.name === '3');
+
+			expect(report.reconstructed).toEqual([3]);
+			expect(report.missingNumbers).toEqual([]);
+			expect(third?.text).toContain('El guardia te ve');
+			expect(story.passages.find(p => p.name === '2')?.text).not.toContain(
+				'guardia'
+			);
+		});
+
+		it('starts the lost section after a Fin rather than after an illustration', async () => {
+			const book = await makeEpub({
+				'main.xhtml': xhtml(
+					heading(1) +
+						para('Elige. Pasa al <b>2</b> o al <b>4</b>.') +
+						heading(2) +
+						para('Caes al vacío. Fin.') +
+						'<div><img src="a.png" alt=""/></div>' +
+						para('El pasadizo continúa. Pasa al <b>4</b>.') +
+						heading(4) +
+						para('Fin.')
+				)
+			});
+			const {story} = await epubToStory(book, {...harlowe, mode: 'paragraphs'});
+
+			expect(story.passages.find(p => p.name === '2')?.text).toContain(
+				'Caes al vacío'
+			);
+			expect(story.passages.find(p => p.name === '3')?.text).toContain(
+				'El pasadizo'
+			);
+		});
+
+		it('joins hyphenated words using the book as dictionary and keeps real compounds', async () => {
+			const book = await makeEpub({
+				'main.xhtml': xhtml(
+					heading(1) +
+						para('Willow sonríe. Pasa al <b>2</b>.') +
+						heading(2) +
+						para(
+							'Wi-llow te mira y el hombre-dragón ruge. Hombre-dragón otra vez. Pasa al <b>1</b>.'
+						)
+				)
+			});
+			const {story} = await epubToStory(book, {...harlowe, mode: 'paragraphs'});
+			const text = story.passages.find(p => p.name === '2')?.text ?? '';
+
+			expect(text).toContain('Willow te mira');
+			expect(text).toContain('hombre-dragón');
+		});
+
+		it('ignores empty links in the middle of a word', async () => {
+			const book = await makeEpub({
+				'main.xhtml': xhtml(
+					heading(1) +
+						'<p>P<a href="#x"></a>asa al <b>2</b>.</p>' +
+						heading(2) +
+						para('Fin.')
+				)
+			});
+			const {story} = await epubToStory(book, {...harlowe, mode: 'paragraphs'});
+
+			expect(story.passages.find(p => p.name === '1')?.text).toContain(
+				'Pasa al [[2]]'
+			);
+			expect(story.passages.find(p => p.name === '1')?.text).not.toContain(
+				'[[2]]asa'
+			);
+		});
+	});
 });

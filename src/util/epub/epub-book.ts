@@ -131,7 +131,10 @@ export async function readEpub(
 
 	const opf = new DOMParser().parseFromString(opfSource, 'text/xml');
 	const opfDir = dirName(opfPath);
-	const manifest = new Map<string, {path: string; mediaType: string}>();
+	const manifest = new Map<
+		string,
+		{path: string; mediaType: string; properties: string}
+	>();
 	const imageTypes = new Map<string, string>();
 
 	for (const item of Array.from(opf.getElementsByTagNameNS('*', 'item'))) {
@@ -142,7 +145,11 @@ export async function readEpub(
 		if (id && href) {
 			const path = resolvePath(opfDir, href);
 
-			manifest.set(id, {path, mediaType});
+			manifest.set(id, {
+				path,
+				mediaType,
+				properties: item.getAttribute('properties') ?? ''
+			});
 
 			if (mediaType.startsWith('image/')) {
 				imageTypes.set(path, mediaType);
@@ -158,6 +165,17 @@ export async function readEpub(
 		const entry = manifest.get(itemref.getAttribute('idref') ?? '');
 
 		if (!entry) {
+			continue;
+		}
+
+		// The navigation document (table of contents) outside the reading
+		// order isn't part of the book: its list of links would end up in
+		// the first passage.
+
+		if (
+			itemref.getAttribute('linear') === 'no' &&
+			/\bnav\b/.test(entry.properties)
+		) {
 			continue;
 		}
 

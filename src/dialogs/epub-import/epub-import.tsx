@@ -531,6 +531,21 @@ export const EpubImportDialog: React.FC<EpubImportDialogProps> = props => {
 									<NameList names={report.missingNumbers} />
 								</li>
 							)}
+							{report.reconstructed.length > 0 && (
+								<li>
+									{t('dialogs.epubImport.report.reconstructed', {
+										count: report.reconstructed.length
+									})}{' '}
+									<NameList names={report.reconstructed} />
+								</li>
+							)}
+							{report.joinedWords > 0 && (
+								<li>
+									{t('dialogs.epubImport.report.joinedWords', {
+										count: report.joinedWords
+									})}
+								</li>
+							)}
 							{report.deadEnds.length > 0 && (
 								<li>
 									{t('dialogs.epubImport.report.deadEnds', {

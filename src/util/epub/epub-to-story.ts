@@ -40,10 +40,12 @@ import {
 import {
 	finishMarkup,
 	isBlock,
+	joinKnownHyphenatedWords,
 	linkSplitJumps,
 	localName,
 	MarkupContext,
-	nodesToMarkup
+	nodesToMarkup,
+	removeEmptyLinks
 } from './epub-markup';
 
 export type EpubImportMode = 'pages' | 'paragraphs';
@@ -79,6 +81,10 @@ export interface EpubImportReport {
 	highestNumber?: number;
 	/** Paragraphs mode: numbers between 1 and the highest that weren't found. */
 	missingNumbers: number[];
+	/** Paragraphs mode: sections whose start was guessed; worth a look. */
+	reconstructed: number[];
+	/** Words rejoined that were split by a hyphen. */
+	joinedWords: number;
 	/**
 	 * Passages without links that don't look like an ending: sections whose
 	 * jumps weren't recognized, or endings without a closing word.
@@ -108,6 +114,8 @@ interface Section {
 	nodes: Node[];
 	/** Number of the section in paragraphs mode. */
 	number?: number;
+	/** Its start was guessed because the number was missing in the book. */
+	inferred?: boolean;
 }
 
 interface Sections {
@@ -340,6 +348,8 @@ function pageSections(book: EpubBook): Sections {
 // Paragraphs mode
 
 interface Marker {
+	/** Not found in the book: placed by guessing where a section starts. */
+	inferred?: boolean;
 	document: EpubDocument;
 	node: Element;
 	/** Content starts after the marker, or includes it. */
@@ -491,7 +501,165 @@ function findMarkers(book: EpubBook, strict: boolean) {
 			index === 0 || markers[index - 1].number !== marker.number
 	);
 
-	return longestIncreasingRun(unique.map(m => m.number)).map(i => unique[i]);
+	const run = longestIncreasingRun(unique.map(m => m.number)).map(
+		i => unique[i]
+	);
+
+	return fillGaps(book, run);
+}
+
+/** A paragraph that ends a section: a jump ("Pasa al 95.") or "Fin". */
+const sectionEnd =
+	/(?:\b(?:al|a la|a|el|n[uú]mero|secci[oó]n|p[aá]rrafo|n\.[º°o])\s*\d{1,4}|\bfin)\s*[.!»")]*\s*$/i;
+
+/** Blocks without other blocks inside, in reading order, between two markers. */
+function leavesBetween(book: EpubBook, from: Marker, to: Marker) {
+	const leaves: Element[] = [];
+	const first = book.documents.indexOf(from.document);
+	const last = book.documents.indexOf(to.document);
+
+	for (let index = first; index <= last; index++) {
+		const document = book.documents[index];
+
+		const visit = (parent: Element) => {
+			for (const element of Array.from(parent.children)) {
+				if (
+					index === first &&
+					element.contains(from.node) &&
+					element !== from.node
+				) {
+					visit(element);
+					continue;
+				}
+
+				if (
+					index === last &&
+					element.contains(to.node) &&
+					element !== to.node
+				) {
+					visit(element);
+					continue;
+				}
+
+				if (
+					index === first &&
+					element !== from.node &&
+					!(from.node.compareDocumentPosition(element) & 4)
+				) {
+					continue;
+				}
+
+				if (
+					index === last &&
+					(element === to.node ||
+						!(element.compareDocumentPosition(to.node) & 4))
+				) {
+					continue;
+				}
+
+				if (isLeafBlock(element)) {
+					leaves.push(element);
+				} else {
+					visit(element);
+				}
+			}
+		};
+
+		visit(documentBody(document.doc));
+	}
+
+	return leaves;
+}
+
+/**
+ * Converters sometimes lose the number of a section, e.g. when it comes right
+ * after an illustration, so the section is glued to the previous one. Where
+ * the numbers skip and the text in between has places where a section could
+ * end, guesses where the missing ones start: after a jump or an ending,
+ * preferably before an illustration and never before a "Si..." that goes on
+ * with the choices.
+ */
+function fillGaps(book: EpubBook, markers: Marker[]) {
+	const result: Marker[] = [];
+
+	markers.forEach((marker, index) => {
+		result.push(marker);
+
+		const next = markers[index + 1];
+
+		if (
+			!next ||
+			next.number - marker.number < 2 ||
+			next.number - marker.number > 6
+		) {
+			return;
+		}
+
+		const missing = next.number - marker.number - 1;
+		const leaves = leavesBetween(book, marker, next);
+		const candidates: {at: number; score: number}[] = [];
+
+		leaves.forEach((leaf, at) => {
+			const following = leaves[at + 1];
+
+			if (!following || !sectionEnd.test((leaf.textContent ?? '').trim())) {
+				return;
+			}
+
+			// Skip illustrations to see what the next text says.
+
+			const nextText = leaves
+				.slice(at + 1)
+				.map(l => (l.textContent ?? '').trim())
+				.find(text => text !== '');
+			let score = 0;
+
+			if (!(following.textContent ?? '').trim()) {
+				score += 2;
+			}
+
+			if (
+				/^(?:si|pero si|o si|o bien|en cambio)\b/i.test(nextText ?? '') ||
+				/^\p{Ll}/u.test(nextText ?? '')
+			) {
+				score -= 3;
+			}
+
+			if (/\bfin\s*[.!]*$/i.test((leaf.textContent ?? '').trim())) {
+				score += 3;
+			}
+
+			candidates.push({at, score});
+		});
+
+		if (candidates.length < missing) {
+			return;
+		}
+
+		const chosen = candidates
+			.map((c, order) => ({...c, order}))
+			.sort((a, b) => b.score - a.score || a.order - b.order)
+			.slice(0, missing)
+			.sort((a, b) => a.at - b.at);
+
+		chosen.forEach((candidate, i) => {
+			result.push({
+				document: markerDocument(book, leaves[candidate.at + 1]),
+				node: leaves[candidate.at + 1],
+				position: 'before',
+				number: marker.number + 1 + i,
+				inferred: true
+			});
+		});
+	});
+
+	return result;
+}
+
+function markerDocument(book: EpubBook, node: Element) {
+	return (
+		book.documents.find(d => d.doc === node.ownerDocument) ?? book.documents[0]
+	);
 }
 
 /**
@@ -641,7 +809,12 @@ function paragraphSections(book: EpubBook): Sections {
 			)
 		);
 		addIdTargets(nodes, node => docOf.get(node), name, targets);
-		sections.push({name, nodes, number: marker.number});
+		sections.push({
+			name,
+			nodes,
+			number: marker.number,
+			inferred: marker.inferred
+		});
 	});
 
 	// Links to a whole document ("retorna al principio" pointing to
@@ -1026,6 +1199,8 @@ export async function epubToStory(
 	};
 
 	let texts = sections.map(section => {
+		removeEmptyLinks(section.nodes);
+
 		const text = nodesToMarkup(section.nodes, context);
 
 		return section.number === undefined
@@ -1046,8 +1221,9 @@ export async function epubToStory(
 	}
 
 	const boilerplate = removeBoilerplate(texts);
+	const rejoined = joinKnownHyphenatedWords(boilerplate.texts);
 
-	texts = boilerplate.texts;
+	texts = rejoined.texts;
 
 	if (pageNumbers.count > 0) {
 		boilerplate.removed.push({
@@ -1232,6 +1408,10 @@ export async function epubToStory(
 			imageCount,
 			highestNumber,
 			missingNumbers,
+			reconstructed: sections
+				.filter(s => s.inferred && s.number !== undefined)
+				.map(s => s.number as number),
+			joinedWords: rejoined.count,
 			deadEnds: withoutLinks.filter(p => !isEnding(p.text)).map(p => p.name),
 			endings: textPassages.filter(p => isEnding(p.text)).map(p => p.name),
 			unreachable: textPassages

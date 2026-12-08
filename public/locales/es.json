@@ -576,7 +576,11 @@
 				"endings_plural": "{{count}} finales («Fin»):",
 				"unreachable": "{{count}} pasaje al que no lleva ningún enlace:",
 				"unreachable_plural": "{{count}} pasajes a los que no lleva ningún enlace:",
-				"removedLine": "Quitada línea repetida {{count}} veces: «{{text}}»."
+				"removedLine": "Quitada línea repetida {{count}} veces: «{{text}}».",
+				"reconstructed": "Se ha reconstruido el inicio de {{count}} sección que no tenía número (conviene revisarla):",
+				"reconstructed_plural": "Se ha reconstruido el inicio de {{count}} secciones que no tenían número (conviene revisarlas):",
+				"joinedWords": "Se ha unido {{count}} palabra partida por un guion.",
+				"joinedWords_plural": "Se han unido {{count}} palabras partidas por un guion."
 			},
 			"images": {
 				"label": "Imágenes",

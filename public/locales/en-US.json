@@ -568,7 +568,11 @@
 				"endings_plural": "{{count}} endings (“The end”):",
 				"unreachable": "{{count}} passage no link leads to:",
 				"unreachable_plural": "{{count}} passages no link leads to:",
-				"removedLine": "Removed a line repeated {{count}} times: \"{{text}}\"."
+				"removedLine": "Removed a line repeated {{count}} times: \"{{text}}\".",
+				"reconstructed": "The start of {{count}} section without a number was reconstructed (worth checking):",
+				"reconstructed_plural": "The start of {{count}} sections without a number was reconstructed (worth checking):",
+				"joinedWords": "{{count}} word split by a hyphen was joined.",
+				"joinedWords_plural": "{{count}} words split by a hyphen were joined."
 			},
 			"images": {
 				"label": "Images",

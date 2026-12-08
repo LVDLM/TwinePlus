@@ -289,6 +289,16 @@ function convert(node: Node, context: MarkupContext, inPre: boolean): string {
 				return children(element, context, inPre);
 			}
 
+			// A link without text, as converters leave in the middle of a word
+			// ("P<a href=...></a>asa"), has nothing to click: drop it.
+
+			if (
+				!(element.textContent ?? '').trim() &&
+				!element.querySelector('img, image')
+			) {
+				return '';
+			}
+
 			const target = context.linkTarget(element);
 
 			if (target !== undefined) {
@@ -443,6 +453,105 @@ export function stitchBrokenLines(text: string) {
  */
 export function joinHyphenatedWords(text: string) {
 	return text.replace(/(\p{L})- +(?=\p{Ll})/gu, '$1');
+}
+
+/**
+ * Removes links without text, which converters leave in the middle of words
+ * ("P<a href=...></a>asa"), and joins the text around them so phrases like
+ * "Pasa al 93" can be recognized.
+ */
+export function removeEmptyLinks(nodes: Node[]) {
+	for (const node of nodes) {
+		if (!(node as Element).querySelectorAll) {
+			continue;
+		}
+
+		(node as Element).querySelectorAll('a').forEach(anchor => {
+			if (
+				!(anchor.textContent ?? '').trim() &&
+				!anchor.querySelector('img, image')
+			) {
+				const parent = anchor.parentNode;
+
+				anchor.remove();
+				parent?.normalize();
+			}
+		});
+	}
+}
+
+/**
+ * Joins words that kept the hyphen of a line break without any space, like
+ * "Wi-llow" or "ken-der", using the book itself as the dictionary: the pieces
+ * are joined when the joined word appears elsewhere, or when the hyphenated
+ * form is rare and one of its halves is not a word of the book. Names that
+ * are really hyphenated ("Sla-Mori", "hombre-dragón") are repeated a lot and
+ * their joined form never appears, so they stay.
+ */
+export function joinKnownHyphenatedWords(texts: string[]) {
+	const plain = (text: string) => text.replace(/\[\[[^\]]*\]\]|<[^>]*>/g, ' ');
+	const vocabulary = new Map<string, number>();
+	const hyphenated = new Map<string, number>();
+	const wordPattern = /\p{L}+(?:-\p{L}+)*/gu;
+
+	for (const text of texts) {
+		for (const [word] of plain(text).matchAll(wordPattern)) {
+			if (word.includes('-')) {
+				hyphenated.set(word, (hyphenated.get(word) ?? 0) + 1);
+			} else {
+				const key = word.toLowerCase();
+
+				vocabulary.set(key, (vocabulary.get(key) ?? 0) + 1);
+			}
+		}
+	}
+
+	const decisions = new Map<string, boolean>();
+
+	hyphenated.forEach((count, word) => {
+		const parts = word.split('-');
+
+		// Only a single break inside a word, with a real piece on each side.
+
+		if (parts.length !== 2 || parts[0].length < 2 || parts[1].length < 2) {
+			return;
+		}
+
+		const joined = (parts[0] + parts[1]).toLowerCase();
+
+		if (vocabulary.has(joined)) {
+			decisions.set(word, true);
+		} else if (
+			count <= 2 &&
+			/^\p{Ll}/u.test(parts[1]) &&
+			Math.min(parts[0].length, parts[1].length) <= 4 &&
+			(!vocabulary.has(parts[0].toLowerCase()) ||
+				!vocabulary.has(parts[1].toLowerCase()))
+		) {
+			decisions.set(word, true);
+		}
+	});
+
+	let changed = 0;
+	const result = texts.map(text =>
+		text
+			.split(/(\[\[[^\]]*\]\]|<[^>]*>)/)
+			.map((piece, index) =>
+				index % 2 === 1
+					? piece
+					: piece.replace(wordPattern, word => {
+							if (decisions.get(word)) {
+								changed++;
+								return word.replace('-', '');
+							}
+
+							return word;
+						})
+			)
+			.join('')
+	);
+
+	return {texts: result, count: changed};
 }
 
 /**
