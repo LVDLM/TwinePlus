@@ -749,6 +749,17 @@ function paragraphSections(book: EpubBook): Sections {
 		}
 	}
 
+	// A guessed section with no text (only illustrations) would be an empty
+	// passage: better to leave it out and report the number as missing.
+
+	markers = markers.filter(
+		(marker, index) =>
+			!marker.inferred ||
+			contentBetween(book, marker, markers[index + 1]).some(node =>
+				(node.textContent ?? '').trim()
+			)
+	);
+
 	const sections: Section[] = [];
 	const targets = new Map<string, string>();
 	const numbers = new Set(markers.map(m => String(m.number)));

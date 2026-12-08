@@ -474,6 +474,28 @@ describe('helpers', () => {
 			);
 		});
 
+		it('does not create an empty passage for a guessed section', async () => {
+			const book = await makeEpub({
+				'main.xhtml': xhtml(
+					heading(1) +
+						para('Entras. Pasa al <b>2</b>.') +
+						heading(2) +
+						para('Sigues. Pasa al <b>4</b>.') +
+						'<div><img src="a.png" alt=""/></div>' +
+						heading(4) +
+						para('Fin.')
+				)
+			});
+			const {story, report} = await epubToStory(book, {
+				...harlowe,
+				mode: 'paragraphs'
+			});
+
+			expect(story.passages.some(p => p.name === '3')).toBe(false);
+			expect(report.missingNumbers).toEqual([3]);
+			expect(report.reconstructed).toEqual([]);
+		});
+
 		it('starts the lost section after a Fin rather than after an illustration', async () => {
 			const book = await makeEpub({
 				'main.xhtml': xhtml(
