@@ -28,7 +28,9 @@ export const InsertItemButton: React.FC<InsertItemButtonProps> = props => {
 	const [gray, setGray] = React.useState(false);
 	const {t} = useTranslation();
 	const items = React.useMemo(() => storyItems(story), [story.script]);
-	const chosen = items.some(i => i.nombre === item) ? item : items[0]?.nombre ?? '';
+	const chosen = items.some(i => i.nombre === item)
+		? item
+		: (items[0]?.nombre ?? '');
 	const isGate = choice === 'requiere' || choice === 'excluye';
 
 	function handleSubmit(event: React.FormEvent) {

@@ -57,7 +57,9 @@ export const PassageEditContents: React.FC<
 	const {t} = useTranslation();
 	const imagePassage = isImagePassage(passage);
 	const visual =
-		prefs.useCodeMirror && prefs.passageEditorMode === 'visual' && !imagePassage;
+		prefs.useCodeMirror &&
+		prefs.passageEditorMode === 'visual' &&
+		!imagePassage;
 	const dialect = dialectForFormat(story.storyFormat);
 	const templates = React.useMemo(
 		() => storyTemplates(story),
@@ -82,16 +84,25 @@ export const PassageEditContents: React.FC<
 	);
 
 	const soundNames = React.useMemo(
-		() => storySounds(story).map(track => track.nombre).join('\n'),
+		() =>
+			storySounds(story)
+				.map(track => track.nombre)
+				.join('\n'),
 		[story.script]
 	);
 
 	const attributeNames = React.useMemo(
-		() => storySheet(story).map(a => a.nombre).join('\n'),
+		() =>
+			storySheet(story)
+				.map(a => a.nombre)
+				.join('\n'),
 		[story.script]
 	);
 	const itemNames = React.useMemo(
-		() => storyItems(story).map(item => item.nombre).join('\n'),
+		() =>
+			storyItems(story)
+				.map(item => item.nombre)
+				.join('\n'),
 		[story.script]
 	);
 
@@ -112,16 +123,19 @@ export const PassageEditContents: React.FC<
 				soundRemoveLabel: t('dialogs.passageEdit.visual.sound.remove'),
 				soundExists: track => soundNames.split('\n').includes(track),
 				itemLabel: (kind, item) =>
-					['cambiar', 'prueba', 'dados', 'nombre', 'exito', 'fallo'].includes(kind)
+					['cambiar', 'prueba', 'dados', 'nombre', 'exito', 'fallo'].includes(
+						kind
+					)
 						? kind === 'exito' || kind === 'fallo' || kind === 'nombre'
 							? t(`dialogs.passageEdit.visual.sheet.chips.${kind}`)
 							: `${t(`dialogs.passageEdit.visual.sheet.chips.${kind}`)}: ${item}`
 						: kind === 'si'
 							? `${t('dialogs.passageEdit.visual.item.chips.si')}: ${describeCondition(item)}`
 							: kind === 'inicio' || kind === 'fin'
-							? t(`dialogs.passageEdit.visual.item.chips.${kind}`)
-							: `${t(`dialogs.passageEdit.visual.item.chips.${kind}`)}: ${item}`,
-				attributeExists: attribute => attributeNames.split('\n').includes(attribute),
+								? t(`dialogs.passageEdit.visual.item.chips.${kind}`)
+								: `${t(`dialogs.passageEdit.visual.item.chips.${kind}`)}: ${item}`,
+				attributeExists: attribute =>
+					attributeNames.split('\n').includes(attribute),
 				itemRemoveLabel: t('dialogs.passageEdit.visual.item.remove'),
 				itemExists: item => itemNames.split('\n').includes(item),
 				resolveImageSrc: src => displayableImageSrc(storyRef.current, src)
@@ -129,7 +143,16 @@ export const PassageEditContents: React.FC<
 		} else {
 			disableVisualDecorations(cmEditor);
 		}
-	}, [attributeNames, cmEditor, dialect, imageKey, itemNames, soundNames, t, visual]);
+	}, [
+		attributeNames,
+		cmEditor,
+		dialect,
+		imageKey,
+		itemNames,
+		soundNames,
+		t,
+		visual
+	]);
 
 	React.useEffect(() => {
 		if (!cmEditor || !visual) {
@@ -216,30 +239,33 @@ export const PassageEditContents: React.FC<
 					templates={templates}
 				/>
 			)}
-			{!visual && !imagePassage && prefs.useCodeMirror && storyFormatExtensionsEnabled && (
-				<StoryFormatToolbar
-					disabled={disabled}
-					editor={cmEditor}
-					onExecCommand={handleExecCommand}
-					storyFormat={storyFormat}
-				/>
-			)}
+			{!visual &&
+				!imagePassage &&
+				prefs.useCodeMirror &&
+				storyFormatExtensionsEnabled && (
+					<StoryFormatToolbar
+						disabled={disabled}
+						editor={cmEditor}
+						onExecCommand={handleExecCommand}
+						storyFormat={storyFormat}
+					/>
+				)}
 			{imagePassage ? (
 				<ImagePassagePreview passage={passage} />
 			) : (
-			<ErrorBoundary>
-				<PassageText
-					disabled={disabled}
-					onChange={handlePassageTextChange}
-					onEditorChange={setCmEditor}
-					passage={passage}
-					story={story}
-					storyFormat={storyFormat}
-					storyFormatExtensionsDisabled={!storyFormatExtensionsEnabled}
-					template={template}
-					visual={visual}
-				/>
-			</ErrorBoundary>
+				<ErrorBoundary>
+					<PassageText
+						disabled={disabled}
+						onChange={handlePassageTextChange}
+						onEditorChange={setCmEditor}
+						passage={passage}
+						story={story}
+						storyFormat={storyFormat}
+						storyFormatExtensionsDisabled={!storyFormatExtensionsEnabled}
+						template={template}
+						visual={visual}
+					/>
+				</ErrorBoundary>
 			)}
 		</div>
 	);

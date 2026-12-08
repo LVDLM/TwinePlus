@@ -41,7 +41,7 @@ export const InsertSoundButton: React.FC<InsertSoundButtonProps> = props => {
 	const needsTrack = role !== 'parar';
 	const chosen = tracks.some(item => item.nombre === track)
 		? track
-		: tracks[0]?.nombre ?? '';
+		: (tracks[0]?.nombre ?? '');
 
 	function stopListening() {
 		audioRef.current?.pause();

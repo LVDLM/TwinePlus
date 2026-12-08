@@ -95,8 +95,8 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 	const previewSrc = file
 		? file.dataUri
 		: url.trim() !== '' && urlIsValid
-		? displayableImageSrc(story, url.trim())
-		: undefined;
+			? displayableImageSrc(story, url.trim())
+			: undefined;
 
 	return (
 		<span className="insert-image-button">
@@ -124,9 +124,13 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 								ref={fileInputRef}
 								type="file"
 							/>
-							{file && <span className="insert-image-file-name">{file.file.name}</span>}
+							{file && (
+								<span className="insert-image-file-name">{file.file.name}</span>
+							)}
 						</div>
-						<p className="insert-image-or">{t('dialogs.passageEdit.visual.or')}</p>
+						<p className="insert-image-or">
+							{t('dialogs.passageEdit.visual.or')}
+						</p>
 						<TextInput
 							onChange={e => {
 								setFile(undefined);

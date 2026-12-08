@@ -209,6 +209,7 @@
 			"useEnhancedEditors": "Usar editores mejorados"
 		},
 		"passageEdit": {
+			"doubleClickRename": "Doble clic para cambiar el nombre",
 			"editorCrashed": "Algo ha fallado en este editor. Prueba a cerrarlo y volver a editar el pasaje.",
 			"passageTextEditorLabel": "Texto del pasaje",
 			"passageTextPlaceholder": "Escribe aquí el texto del pasaje. Para enlazar con otro pasaje, pon su nombre entre dobles corchetes, [[así]].",

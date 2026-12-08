@@ -1,0 +1,20 @@
+.editable-passage-name {
+	align-items: center;
+	display: inline-flex;
+	gap: var(--grid-size);
+	min-width: 0;
+}
+
+.editable-passage-name.editing {
+	flex-grow: 1;
+}
+
+.editable-passage-name input {
+	flex-grow: 1;
+	font: inherit;
+	min-width: 0;
+}
+
+.editable-passage-name input[aria-invalid='true'] {
+	outline: 2px solid var(--red, #c0392b);
+}

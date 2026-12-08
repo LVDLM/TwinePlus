@@ -12,11 +12,7 @@ import {ButtonBar} from '../../components/container/button-bar';
 import {IconButton} from '../../components/control/icon-button';
 import {MenuButton} from '../../components/control/menu-button';
 import {PromptButton} from '../../components/control/prompt-button';
-import {
-	createUntitledPassage,
-	Passage,
-	Story
-} from '../../store/stories';
+import {createUntitledPassage, Passage, Story} from '../../store/stories';
 import {useUndoableStoriesContext} from '../../store/undoable-stories';
 import {
 	imageFolder,
@@ -33,7 +29,11 @@ import {
 } from '../../codemirror/visual-commands';
 import {InsertImageButton} from './insert-image-button';
 import {InsertSoundButton} from './insert-sound-button';
-import {findSoundMarkers, soundMarker, SoundRole} from '../../util/story-sounds';
+import {
+	findSoundMarkers,
+	soundMarker,
+	SoundRole
+} from '../../util/story-sounds';
 import {StorySoundsDialog} from '../story-sounds';
 import {StoryItemsDialog} from '../story-items';
 import {StorySheetDialog} from '../story-sheet';
@@ -46,11 +46,7 @@ import {
 	sheetTest
 } from '../../util/story-sheet';
 import {InsertItemButton, InsertItemChoice} from './insert-item-button';
-import {
-	itemGateClose,
-	itemGateOpen,
-	itemMarker
-} from '../../util/story-items';
+import {itemGateClose, itemGateOpen, itemMarker} from '../../util/story-items';
 import {updatePassage} from '../../store/stories';
 import {
 	StoryTemplate,
@@ -71,7 +67,10 @@ export interface VisualToolbarProps {
 }
 
 function escapeAttribute(value: string) {
-	return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+	return value
+		.replace(/&/g, '&amp;')
+		.replace(/"/g, '&quot;')
+		.replace(/</g, '&lt;');
 }
 
 export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
@@ -151,7 +150,10 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 				props: {
 					...action.props,
 					name: story.passages.some(p => p.name === name)
-						? uniqueFileName(name, story.passages.map(p => p.name))
+						? uniqueFileName(
+								name,
+								story.passages.map(p => p.name)
+							)
 						: name,
 					tags: [imagePassageTag],
 					text: dataUri
@@ -201,13 +203,17 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 			// Content that depends on an item wraps the selection, or a
 			// placeholder the author can then replace.
 
-			const selected = doc.getSelection() || t('dialogs.passageEdit.visual.item.placeholder');
+			const selected =
+				doc.getSelection() || t('dialogs.passageEdit.visual.item.placeholder');
 			const open = itemGateOpen(choice, item, gray);
 			const from = doc.getCursor('from');
 			const start = doc.indexFromPos(from) + open.length;
 
 			doc.replaceSelection(open + selected + itemGateClose, 'end');
-			doc.setSelection(doc.posFromIndex(start), doc.posFromIndex(start + selected.length));
+			doc.setSelection(
+				doc.posFromIndex(start),
+				doc.posFromIndex(start + selected.length)
+			);
 		});
 	}
 
@@ -367,7 +373,7 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 						currentTemplate
 							? t('dialogs.passageEdit.visual.templateNamed', {
 									name: currentTemplate.name
-							  })
+								})
 							: t('dialogs.passageEdit.visual.template')
 					}
 				/>

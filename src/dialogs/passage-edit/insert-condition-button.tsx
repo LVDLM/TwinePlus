@@ -1,4 +1,10 @@
-import {IconCheck, IconPlus, IconSitemap, IconTrash, IconX} from '@tabler/icons';
+import {
+	IconCheck,
+	IconPlus,
+	IconSitemap,
+	IconTrash,
+	IconX
+} from '@tabler/icons';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {ButtonBar} from '../../components/container/button-bar';
@@ -25,7 +31,9 @@ export interface InsertConditionButtonProps {
 	story: Story;
 }
 
-export const InsertConditionButton: React.FC<InsertConditionButtonProps> = props => {
+export const InsertConditionButton: React.FC<
+	InsertConditionButtonProps
+> = props => {
 	const {disabled, onInsert, story} = props;
 	const [open, setOpen] = React.useState(false);
 	const [rows, setRows] = React.useState<ConditionRow[]>([]);
@@ -34,8 +42,14 @@ export const InsertConditionButton: React.FC<InsertConditionButtonProps> = props
 	const [manual, setManual] = React.useState(false);
 	const [text, setText] = React.useState('');
 	const {t} = useTranslation();
-	const items = React.useMemo(() => storyItems(story).map(i => i.nombre), [story.script]);
-	const attributes = React.useMemo(() => storySheet(story).map(a => a.nombre), [story.script]);
+	const items = React.useMemo(
+		() => storyItems(story).map(i => i.nombre),
+		[story.script]
+	);
+	const attributes = React.useMemo(
+		() => storySheet(story).map(a => a.nombre),
+		[story.script]
+	);
 	const built = buildCondition(
 		rows.filter(row => row.name !== ''),
 		mode
@@ -102,7 +116,9 @@ export const InsertConditionButton: React.FC<InsertConditionButtonProps> = props
 								<div className="insert-condition-row" key={index}>
 									<select
 										aria-label={t('dialogs.passageEdit.visual.condition.type')}
-										onChange={e => setKind(index, e.target.value as ConditionRow['kind'])}
+										onChange={e =>
+											setKind(index, e.target.value as ConditionRow['kind'])
+										}
 										value={row.kind}
 									>
 										<option value="tiene">
@@ -117,20 +133,28 @@ export const InsertConditionButton: React.FC<InsertConditionButtonProps> = props
 									</select>
 									<select
 										aria-label={t('dialogs.passageEdit.visual.condition.name')}
-										onChange={e => changeRow(index, {...row, name: e.target.value})}
+										onChange={e =>
+											changeRow(index, {...row, name: e.target.value})
+										}
 										value={row.name}
 									>
-										{(row.kind === 'atributo' ? attributes : items).map(name => (
-											<option key={name} value={name}>
-												{name}
-											</option>
-										))}
+										{(row.kind === 'atributo' ? attributes : items).map(
+											name => (
+												<option key={name} value={name}>
+													{name}
+												</option>
+											)
+										)}
 									</select>
 									{row.kind === 'atributo' && (
 										<>
 											<select
-												aria-label={t('dialogs.passageEdit.visual.condition.operator')}
-												onChange={e => changeRow(index, {...row, op: e.target.value})}
+												aria-label={t(
+													'dialogs.passageEdit.visual.condition.operator'
+												)}
+												onChange={e =>
+													changeRow(index, {...row, op: e.target.value})
+												}
 												value={row.op}
 											>
 												{conditionOperators.map(op => (
@@ -140,12 +164,17 @@ export const InsertConditionButton: React.FC<InsertConditionButtonProps> = props
 												))}
 											</select>
 											<input
-												aria-label={t('dialogs.passageEdit.visual.condition.value')}
+												aria-label={t(
+													'dialogs.passageEdit.visual.condition.value'
+												)}
 												min={0}
 												onChange={e =>
 													changeRow(index, {
 														...row,
-														value: Math.max(0, parseInt(e.target.value, 10) || 0)
+														value: Math.max(
+															0,
+															parseInt(e.target.value, 10) || 0
+														)
 													})
 												}
 												type="number"
@@ -154,7 +183,9 @@ export const InsertConditionButton: React.FC<InsertConditionButtonProps> = props
 										</>
 									)}
 									<button
-										aria-label={t('dialogs.passageEdit.visual.condition.removeRow')}
+										aria-label={t(
+											'dialogs.passageEdit.visual.condition.removeRow'
+										)}
 										className="insert-condition-remove"
 										disabled={rows.length === 1}
 										onClick={() => setRows(rows.filter((_, i) => i !== index))}
@@ -170,7 +201,8 @@ export const InsertConditionButton: React.FC<InsertConditionButtonProps> = props
 								onClick={() => setRows([...rows, newRow()])}
 								type="button"
 							>
-								<IconPlus size={12} /> {t('dialogs.passageEdit.visual.condition.addRow')}
+								<IconPlus size={12} />{' '}
+								{t('dialogs.passageEdit.visual.condition.addRow')}
 							</button>
 						)}
 						{!manual && rows.length > 1 && (
@@ -206,7 +238,9 @@ export const InsertConditionButton: React.FC<InsertConditionButtonProps> = props
 						{manual && (
 							<>
 								<input
-									aria-label={t('dialogs.passageEdit.visual.condition.expression')}
+									aria-label={t(
+										'dialogs.passageEdit.visual.condition.expression'
+									)}
 									className={valid ? '' : 'invalid'}
 									onChange={e => setText(e.target.value)}
 									type="text"

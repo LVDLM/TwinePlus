@@ -18,6 +18,7 @@ import {
 	useDialogsContext
 } from '../context';
 import {DialogComponentProps} from '../dialogs.types';
+import {EditablePassageName} from './editable-passage-name';
 import {PassageEditContents} from './passage-edit-contents';
 import './passage-edit-stack.css';
 
@@ -102,13 +103,10 @@ const InnerPassageEditStack: React.FC<PassageEditStackProps> = props => {
 						<DialogCard
 							{...managementProps}
 							headerDisplayLabel={
-								<>
-									<TagGrid
-										tags={passageInfo[index].tags}
-										tagColors={storyTagColors}
-									/>
-									<VisibleWhitespace value={passageInfo[index].name} />
-								</>
+								<EditablePassageName
+									passage={passageWithId(stories, storyId, passageId)}
+									story={storyWithId(stories, storyId)}
+								/>
 							}
 							headerLabel={passageInfo[index].name}
 							key={passageId}
