@@ -756,7 +756,9 @@
 				"repartoFalta": "{nombre}: you have used {n} of {total} points. {x} left to give.",
 				"repartoSobra": "{nombre}: you have used {n} of {total} points. You are {x} over.",
 				"repartoOk": "{nombre}: {total} points shared out.",
-				"repartoMinimo": "{nombre}: each one needs at least {min} point(s)."
+				"repartoMinimo": "{nombre}: each one needs at least {min} point(s).",
+				"anadir": "Add",
+				"quitar": "Remove"
 			},
 			"creation": "Character creation screen at the start",
 			"creationHint": "The reader starts with a blank sheet: they type a name and, for each attribute, press “Roll” as often as they like or type the value. If you turn it off, attributes are rolled automatically at the start.",
@@ -828,9 +830,15 @@
 				"objetos": "Items",
 				"notas": "Notes",
 				"imagen": "Image",
-				"fijo": "Fixed text"
+				"fijo": "Fixed text",
+				"grupo": "Repeatable group"
 			},
 			"width": "Width",
+			"memberName": "Member name (e.g. Crew member)",
+			"memberFields": "Fields of each member (comma separated)",
+			"membersStart": "Members at the start",
+			"membersMax": "Most members",
+			"drag": "Drag to reorder",
 			"moveUp": "Move up",
 			"moveDown": "Move down",
 			"removeBlock": "Remove block",

@@ -764,7 +764,9 @@
 				"repartoFalta": "{nombre}: llevas {n} de {total} puntos. Te faltan {x}.",
 				"repartoSobra": "{nombre}: llevas {n} de {total} puntos. Te pasas en {x}.",
 				"repartoOk": "{nombre}: {total} puntos repartidos.",
-				"repartoMinimo": "{nombre}: cada una necesita al menos {min} punto(s)."
+				"repartoMinimo": "{nombre}: cada una necesita al menos {min} punto(s).",
+				"anadir": "Añadir",
+				"quitar": "Quitar"
 			},
 			"creation": "Pantalla de creación del personaje al empezar",
 			"creationHint": "El lector empieza con la ficha en blanco: escribe su nombre y, para cada atributo, pulsa «Tirar» las veces que quiera o escribe el valor. Si lo desactivas, los atributos se tiran solos al empezar.",
@@ -836,9 +838,15 @@
 				"objetos": "Objetos",
 				"notas": "Notas",
 				"imagen": "Imagen",
-				"fijo": "Texto fijo"
+				"fijo": "Texto fijo",
+				"grupo": "Grupo repetible"
 			},
 			"width": "Ancho",
+			"memberName": "Nombre del miembro (p. ej. Tripulante)",
+			"memberFields": "Campos de cada miembro (separados por comas)",
+			"membersStart": "Miembros al empezar",
+			"membersMax": "Máximo de miembros",
+			"drag": "Arrastrar para reordenar",
 			"moveUp": "Subir",
 			"moveDown": "Bajar",
 			"removeBlock": "Quitar bloque",

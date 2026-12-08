@@ -1,6 +1,7 @@
 import {
 	IconArrowDown,
 	IconArrowUp,
+	IconGripVertical,
 	IconPhoto,
 	IconPlus,
 	IconTrash
@@ -75,6 +76,8 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 	const previewRef = React.useRef<HTMLDivElement>(null);
 	const fileInput = React.useRef<HTMLInputElement>(null);
 	const fileFor = React.useRef<string>();
+	const [dragging, setDragging] = React.useState<number>();
+	const [dropOver, setDropOver] = React.useState<number>();
 	const items = React.useMemo(() => storyItems(story), [story.script]);
 	const groups = React.useMemo(() => storyItemGroups(story), [story.script]);
 
@@ -91,7 +94,10 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 			const range = formulaRange(attribute.formula) ?? [6, 6];
 			const ini = Math.round((range[0] + range[1]) / 2);
 
-			values[attribute.nombre] = {ini, act: Math.max(0, ini - Math.ceil(ini / 4))};
+			values[attribute.nombre] = {
+				ini,
+				act: Math.max(0, ini - Math.ceil(ini / 4))
+			};
 		}
 
 		// Shared points: a sample one point short, to show the warning style.
@@ -121,6 +127,7 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 				nombre: t('dialogs.sheetDesigner.sampleName'),
 				campos: {},
 				marcas: {},
+				grupos: {},
 				objetos: items.slice(0, 8).map(item => ({
 					nombre: item.nombre,
 					grupo: item.grupo ?? '',
@@ -131,6 +138,7 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 				onValor: () => undefined,
 				onCampo: () => undefined,
 				onMarca: () => undefined,
+				onGrupo: () => undefined,
 				tirar: (name: string) => {
 					const range = formulaRange(
 						attributes.find(a => a.nombre === name)?.formula ?? '0'
@@ -160,6 +168,18 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 		}
 
 		[next[index], next[target]] = [next[target], next[index]];
+		setPieces(next);
+	}
+
+	function moveTo(from: number, to: number) {
+		if (from === to || to < 0 || to >= design.bloques.length) {
+			return;
+		}
+
+		const next = design.bloques.slice();
+		const [piece] = next.splice(from, 1);
+
+		next.splice(to, 0, piece);
 		setPieces(next);
 	}
 
@@ -211,7 +231,11 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 		);
 	}
 
-	function text(piece: SheetPiece, key: 'etiqueta' | 'titulo' | 'subtitulo', label: string) {
+	function text(
+		piece: SheetPiece,
+		key: 'etiqueta' | 'titulo' | 'subtitulo' | 'campos',
+		label: string
+	) {
 		return (
 			<label>
 				{label}
@@ -226,7 +250,7 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 
 	function number(
 		piece: SheetPiece,
-		key: 'cantidad' | 'lineas' | 'filas',
+		key: 'cantidad' | 'lineas' | 'filas' | 'maximo' | 'inicial',
 		label: string,
 		min: number,
 		max: number
@@ -239,7 +263,10 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 					min={min}
 					onChange={e =>
 						update(piece.id, {
-							[key]: Math.max(min, Math.min(max, parseInt(e.target.value, 10) || min))
+							[key]: Math.max(
+								min,
+								Math.min(max, parseInt(e.target.value, 10) || min)
+							)
 						})
 					}
 					type="number"
@@ -292,7 +319,9 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 							<input
 								checked={piece.clave === 'nombre'}
 								onChange={e =>
-									update(piece.id, {clave: e.target.checked ? 'nombre' : piece.id})
+									update(piece.id, {
+										clave: e.target.checked ? 'nombre' : piece.id
+									})
 								}
 								type="checkbox"
 							/>
@@ -311,8 +340,12 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 								onChange={e => update(piece.id, {estilo: e.target.value})}
 								value={piece.estilo ?? 'caja'}
 							>
-								<option value="caja">{t('dialogs.sheetDesigner.styles.caja')}</option>
-								<option value="linea">{t('dialogs.sheetDesigner.styles.linea')}</option>
+								<option value="caja">
+									{t('dialogs.sheetDesigner.styles.caja')}
+								</option>
+								<option value="linea">
+									{t('dialogs.sheetDesigner.styles.linea')}
+								</option>
 							</select>
 						</label>
 					</>
@@ -328,8 +361,12 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 								onChange={e => update(piece.id, {estilo: e.target.value})}
 								value={piece.estilo ?? 'casillas'}
 							>
-								<option value="casillas">{t('dialogs.sheetDesigner.styles.casillas')}</option>
-								<option value="barra">{t('dialogs.sheetDesigner.styles.barra')}</option>
+								<option value="casillas">
+									{t('dialogs.sheetDesigner.styles.casillas')}
+								</option>
+								<option value="barra">
+									{t('dialogs.sheetDesigner.styles.barra')}
+								</option>
 							</select>
 						</label>
 					</>
@@ -364,7 +401,9 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 						<label>
 							{t('dialogs.sheetDesigner.group')}
 							<select
-								onChange={e => update(piece.id, {grupo: e.target.value || undefined})}
+								onChange={e =>
+									update(piece.id, {grupo: e.target.value || undefined})
+								}
 								value={piece.grupo ?? ''}
 							>
 								<option value="">{t('dialogs.sheetDesigner.allGroups')}</option>
@@ -383,6 +422,28 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 					<>
 						{text(piece, 'etiqueta', t('dialogs.sheetDesigner.label'))}
 						{number(piece, 'filas', t('dialogs.sheetDesigner.rows'), 2, 30)}
+					</>
+				);
+			case 'grupo':
+				return (
+					<>
+						{text(piece, 'etiqueta', t('dialogs.sheetDesigner.label'))}
+						{text(piece, 'subtitulo', t('dialogs.sheetDesigner.memberName'))}
+						{text(piece, 'campos', t('dialogs.sheetDesigner.memberFields'))}
+						{number(
+							piece,
+							'inicial',
+							t('dialogs.sheetDesigner.membersStart'),
+							0,
+							30
+						)}
+						{number(
+							piece,
+							'maximo',
+							t('dialogs.sheetDesigner.membersMax'),
+							1,
+							30
+						)}
 					</>
 				);
 			case 'imagen':
@@ -450,7 +511,12 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 					<label key={key}>
 						{t(`dialogs.sheetDesigner.colors.${key}`)}
 						<input
-							onChange={e => onChange({...design, tema: {...design.tema, [key]: e.target.value}})}
+							onChange={e =>
+								onChange({
+									...design,
+									tema: {...design.tema, [key]: e.target.value}
+								})
+							}
 							type="color"
 							value={design.tema[key]}
 						/>
@@ -460,7 +526,10 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 					{t('dialogs.sheetDesigner.border')}
 					<select
 						onChange={e =>
-							onChange({...design, tema: {...design.tema, borde: e.target.value as never}})
+							onChange({
+								...design,
+								tema: {...design.tema, borde: e.target.value as never}
+							})
 						}
 						value={design.tema.borde}
 					>
@@ -475,7 +544,10 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 					{t('dialogs.sheetDesigner.font')}
 					<select
 						onChange={e =>
-							onChange({...design, tema: {...design.tema, fuente: e.target.value as never}})
+							onChange({
+								...design,
+								tema: {...design.tema, fuente: e.target.value as never}
+							})
 						}
 						value={design.tema.fuente}
 					>
@@ -513,13 +585,56 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 			<h4>{t('dialogs.sheetDesigner.blocks')}</h4>
 			<ol className="sheet-designer-blocks">
 				{design.bloques.map((piece, index) => (
-					<li key={piece.id}>
+					<li
+						className={
+							dragging !== undefined && dropOver === index && dragging !== index
+								? 'sheet-designer-drop'
+								: undefined
+						}
+						key={piece.id}
+						onDragOver={e => {
+							if (dragging !== undefined) {
+								e.preventDefault();
+								setDropOver(index);
+							}
+						}}
+						onDrop={e => {
+							e.preventDefault();
+
+							if (dragging !== undefined) {
+								moveTo(dragging, index);
+							}
+
+							setDragging(undefined);
+							setDropOver(undefined);
+						}}
+					>
 						<div className="sheet-designer-block-head">
+							<span
+								aria-label={t('dialogs.sheetDesigner.drag')}
+								className="sheet-designer-grip"
+								draggable
+								onDragEnd={() => {
+									setDragging(undefined);
+									setDropOver(undefined);
+								}}
+								onDragStart={e => {
+									e.dataTransfer.effectAllowed = 'move';
+									e.dataTransfer.setData('text/plain', piece.id);
+									setDragging(index);
+								}}
+								role="img"
+								title={t('dialogs.sheetDesigner.drag')}
+							>
+								<IconGripVertical size={16} />
+							</span>
 							<strong>{t(`dialogs.sheetDesigner.types.${piece.tipo}`)}</strong>
 							<label>
 								{t('dialogs.sheetDesigner.width')}
 								<select
-									onChange={e => update(piece.id, {ancho: parseInt(e.target.value, 10)})}
+									onChange={e =>
+										update(piece.id, {ancho: parseInt(e.target.value, 10)})
+									}
 									value={piece.ancho}
 								>
 									{Array.from({length: 12}, (_, n) => n + 1).map(n => (
@@ -547,7 +662,9 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 							</button>
 							<button
 								aria-label={t('dialogs.sheetDesigner.removeBlock')}
-								onClick={() => setPieces(design.bloques.filter(p => p.id !== piece.id))}
+								onClick={() =>
+									setPieces(design.bloques.filter(p => p.id !== piece.id))
+								}
 								type="button"
 							>
 								<IconTrash size={14} />
@@ -579,7 +696,9 @@ export const SheetDesigner: React.FC<SheetDesignerProps> = props => {
 								...(newType === 'atributo' || newType === 'contador'
 									? {atributo: attributes[0]?.nombre ?? ''}
 									: {}),
-								...(newType === 'texto' ? {etiqueta: t('dialogs.sheetDesigner.newField')} : {})
+								...(newType === 'texto'
+									? {etiqueta: t('dialogs.sheetDesigner.newField')}
+									: {})
 							})
 						])
 					}

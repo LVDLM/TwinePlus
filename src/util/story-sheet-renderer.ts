@@ -8,8 +8,8 @@ sheet designer in the editor runs too, so what authors see is what readers get.
 - design: {tema: {...}, bloques: [...]}.
 - attributes: [{nombre, formula}].
 - data: {modo: 'crear' | 'juego', valores: {name: {ini, act}}, borrador: {name: text},
-  nombre, campos: {key: text}, marcas: {blockId: [bool]}, objetos: [{nombre, grupo, tipo}]}.
-- hooks: {onValor(name, text), tirar(name) -> number, onCampo(key, text), onMarca(id, list)}.
+  nombre, campos: {key: text}, marcas: {blockId: [bool]}, grupos: {blockId: [[text per field]]}, objetos: [{nombre, grupo, tipo}]}.
+- hooks: {onValor(name, text), tirar(name) -> number, onCampo(key, text), onMarca(id, list), onGrupo(id, members)}.
 */
 
 export const sheetRendererCode = `var TF_FUENTES = {
@@ -56,6 +56,13 @@ function twineFichaEstilo() {
 		'.tf-lista li{border-bottom:1px solid var(--tf-a);min-height:1.8em;padding:2px 0}',
 		'.tf-b img{max-width:100%;max-height:var(--tf-h,170px);display:block;margin:0 auto}',
 		'.tf-fijo{font-size:.85em;opacity:.9;white-space:pre-wrap}',
+		'.tf-miembros{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:6px}',
+		'.tf-miembro{border:1px dashed var(--tf-a);border-radius:4px;padding:6px 8px}',
+		'.tf-miembro-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;color:var(--tf-a)}',
+		'.tf-campo{display:block;margin-bottom:4px}',
+		'.tf-anadir,.tf-quitar{font:inherit;color:var(--tf-t);background:transparent;border:1px solid var(--tf-a);border-radius:12px;padding:1px 10px;cursor:pointer}',
+		'.tf-quitar{padding:0 7px;line-height:1.3}',
+		'.tf-anadir:disabled{opacity:.4;cursor:default}',
 		'.tf-b-reparto .tf-barra{margin:4px 0}',
 		'.tf-b-reparto .tf-fijo{opacity:1;font-weight:bold}',
 		'.tf-rep-mal{border-style:dashed!important}',
@@ -275,6 +282,100 @@ function twineFichaRender(host, design, attrs, data, hooks, T) {
 		node.appendChild(area);
 	}
 
+	// A group that readers add members to, such as a crew: one card per member.
+
+	function groupBlock(block) {
+		var node = box(block, 'grupo');
+		var names = String(block.campos || 'Nombre')
+			.split(',')
+			.map(function (name) {
+				return name.replace(/^\\s+|\\s+$/g, '');
+			})
+			.filter(function (name) {
+				return name;
+			});
+		var max = Math.max(1, Math.min(30, parseInt(block.maximo, 10) || 6));
+		var start = Math.max(0, Math.min(max, isNaN(parseInt(block.inicial, 10)) ? 1 : parseInt(block.inicial, 10)));
+		var members;
+		var list = h('div', 'tf-miembros');
+		var add = h('button', 'tf-anadir', '+ ' + (T.anadir || 'A\\u00f1adir'));
+
+		if (!data.grupos) {
+			data.grupos = {};
+		}
+
+		members = data.grupos[block.id];
+
+		if (!members) {
+			members = [];
+
+			for (var i = 0; i < start; i++) {
+				members.push([]);
+			}
+
+			data.grupos[block.id] = members;
+		}
+
+		if (names.length === 0) {
+			names = ['Nombre'];
+		}
+
+		function save() {
+			hooks.onGrupo(block.id, members);
+		}
+
+		function draw() {
+			list.innerHTML = '';
+			members.forEach(function (member, index) {
+				var card = h('div', 'tf-miembro');
+				var head = h('div', 'tf-miembro-cab');
+				var remove = h('button', 'tf-quitar', '\\u00d7');
+
+				head.appendChild(h('strong', '', (block.subtitulo || 'N.\\u00ba') + ' ' + (index + 1)));
+				remove.type = 'button';
+				remove.title = T.quitar || 'Quitar';
+				remove.setAttribute('aria-label', T.quitar || 'Quitar');
+				remove.onclick = function () {
+					members.splice(index, 1);
+					save();
+					draw();
+				};
+				head.appendChild(remove);
+				card.appendChild(head);
+				names.forEach(function (name, field) {
+					var row = h('label', 'tf-campo');
+					var input = h('input');
+
+					row.appendChild(h('span', 'tf-et', name));
+					input.type = 'text';
+					input.maxLength = 60;
+					input.value = member[field] || '';
+					input.oninput = function () {
+						member[field] = input.value;
+						save();
+					};
+					row.appendChild(input);
+					card.appendChild(row);
+				});
+				list.appendChild(card);
+			});
+			add.disabled = members.length >= max;
+		}
+
+		label(node, block.etiqueta);
+		add.type = 'button';
+		add.onclick = function () {
+			if (members.length < max) {
+				members.push([]);
+				save();
+				draw();
+			}
+		};
+		node.appendChild(list);
+		node.appendChild(add);
+		draw();
+	}
+
 	function marksBlock(block) {
 		var node = box(block, 'casillas');
 		var total = Math.max(1, Math.min(60, parseInt(block.cantidad, 10) || 10));
@@ -469,6 +570,8 @@ function twineFichaRender(host, design, attrs, data, hooks, T) {
 				itemsBlock(block);
 			} else if (block.tipo === 'notas') {
 				notesBlock(block);
+			} else if (block.tipo === 'grupo') {
+				groupBlock(block);
 			} else if (block.tipo === 'imagen') {
 				var picture = box(block, 'imagen');
 

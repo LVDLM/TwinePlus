@@ -54,6 +54,8 @@ export interface SheetTexts {
 	repartoSobra: string;
 	repartoOk: string;
 	repartoMinimo: string;
+	anadir: string;
+	quitar: string;
 }
 
 export const defaultSheetTexts: SheetTexts = {
@@ -76,7 +78,9 @@ export const defaultSheetTexts: SheetTexts = {
 	repartoFalta: '{nombre}: llevas {n} de {total} puntos. Te faltan {x}.',
 	repartoSobra: '{nombre}: llevas {n} de {total} puntos. Te pasas en {x}.',
 	repartoOk: '{nombre}: {total} puntos repartidos.',
-	repartoMinimo: '{nombre}: cada una necesita al menos {min} punto(s).'
+	repartoMinimo: '{nombre}: cada una necesita al menos {min} punto(s).',
+	anadir: 'Añadir',
+	quitar: 'Quitar'
 };
 
 /** The texts shown to readers, translated with the editor's function. */
@@ -139,7 +143,8 @@ export type SheetPieceType =
 	| 'objetos'
 	| 'notas'
 	| 'imagen'
-	| 'fijo';
+	| 'fijo'
+	| 'grupo';
 
 export const sheetPieceTypes: SheetPieceType[] = [
 	'cabecera',
@@ -150,7 +155,8 @@ export const sheetPieceTypes: SheetPieceType[] = [
 	'objetos',
 	'notas',
 	'imagen',
-	'fijo'
+	'fijo',
+	'grupo'
 ];
 
 /** A block of the sheet's design. Which props matter depends on the type. */
@@ -175,6 +181,11 @@ export interface SheetPiece {
 	lineas?: number;
 	filas?: number;
 	texto?: string;
+	/** Fields of each member of a "grupo" block, separated by commas. */
+	campos?: string;
+	/** Most members a "grupo" block allows, and how many it starts with. */
+	maximo?: number;
+	inicial?: number;
 }
 
 export type SheetBorder = 'caja' | 'doble' | 'sombra' | 'marco' | 'ninguno';
@@ -216,7 +227,8 @@ export function newPiece(tipo: SheetPieceType, props: Partial<SheetPiece> = {}):
 		objetos: {ancho: 6, lineas: 4},
 		notas: {ancho: 12, filas: 5},
 		imagen: {ancho: 6},
-		fijo: {ancho: 12, texto: ''}
+		fijo: {ancho: 12, texto: ''},
+		grupo: {ancho: 12, maximo: 6, inicial: 1, campos: 'Nombre'}
 	};
 
 	return {id: newMarkerId(), tipo, ancho: 12, ...base[tipo], ...props};
@@ -259,7 +271,7 @@ function cleanPiece(raw: Partial<SheetPiece>): SheetPiece | undefined {
 		tipo: raw.tipo as SheetPieceType,
 		ancho: number(raw.ancho, 1, 12) ?? 12
 	};
-	const texts = ['etiqueta', 'titulo', 'subtitulo', 'clave', 'atributo', 'estilo', 'grupo', 'texto'] as const;
+	const texts = ['etiqueta', 'titulo', 'subtitulo', 'clave', 'atributo', 'estilo', 'grupo', 'texto', 'campos'] as const;
 
 	for (const key of texts) {
 		const value = cleanText(raw[key], key === 'texto' ? 2000 : 200);
@@ -273,7 +285,7 @@ function cleanPiece(raw: Partial<SheetPiece>): SheetPiece | undefined {
 		piece.imagen = raw.imagen;
 	}
 
-	for (const [key, min, max] of [['cantidad', 1, 60], ['lineas', 1, 30], ['filas', 2, 30]] as const) {
+	for (const [key, min, max] of [['cantidad', 1, 60], ['lineas', 1, 30], ['filas', 2, 30], ['maximo', 1, 30], ['inicial', 0, 30]] as const) {
 		const value = number(raw[key], min, max);
 
 		if (value !== undefined) {

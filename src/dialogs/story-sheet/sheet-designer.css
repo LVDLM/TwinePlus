@@ -88,3 +88,17 @@
 	font: inherit;
 	width: 100%;
 }
+
+.sheet-designer-grip {
+	cursor: grab;
+	display: inline-flex;
+	opacity: 0.6;
+}
+
+.sheet-designer-grip:active {
+	cursor: grabbing;
+}
+
+.sheet-designer-blocks > li.sheet-designer-drop {
+	box-shadow: 0 -3px 0 0 var(--blue, #3b82f6);
+}

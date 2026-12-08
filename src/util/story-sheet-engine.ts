@@ -31,7 +31,7 @@ ${sheetRendererCode}
 
 	var T = F.textos || {};
 	var key = 'twine-ficha-' + F.id;
-	var state = {atr: null, hechos: {}, nombre: '', campos: {}, marcas: {}, listo: true};
+	var state = {atr: null, hechos: {}, nombre: '', campos: {}, marcas: {}, grupos: {}, listo: true};
 	var creating = null;
 	var sheetHost = null;
 	var draft = {};
@@ -49,6 +49,7 @@ ${sheetRendererCode}
 			state.nombre = state.nombre || '';
 			state.campos = state.campos || {};
 			state.marcas = state.marcas || {};
+			state.grupos = state.grupos || {};
 		}
 	} catch (e) {}
 
@@ -123,7 +124,7 @@ ${sheetRendererCode}
 	function newGame() {
 		var blank = F.creacion !== false;
 
-		state = {atr: {}, hechos: {}, nombre: '', campos: {}, marcas: {}, listo: !blank};
+		state = {atr: {}, hechos: {}, nombre: '', campos: {}, marcas: {}, grupos: {}, listo: !blank};
 		draft = {};
 
 		for (var i = 0; i < F.atributos.length; i++) {
@@ -186,6 +187,7 @@ ${sheetRendererCode}
 			nombre: state.nombre,
 			campos: state.campos,
 			marcas: state.marcas,
+			grupos: state.grupos,
 			objetos: ownedItems()
 		};
 	}
@@ -216,6 +218,10 @@ ${sheetRendererCode}
 			},
 			onMarca: function (id, list) {
 				state.marcas[id] = list;
+				saveQuiet();
+			},
+			onGrupo: function (id, members) {
+				state.grupos[id] = members;
 				saveQuiet();
 			}
 		};
