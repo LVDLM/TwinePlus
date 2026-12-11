@@ -81,6 +81,11 @@ function isRevealed(
 	selections: number[][],
 	editor: CodeMirror.Editor
 ) {
+	// With a range selected, markup is only revealed when the whole range is
+	// inside it. Revealing everything the range merely touches changes the
+	// layout under the pointer while dragging, so the selection jumps to
+	// neighbouring headings and links.
+
 	// Headings and rules are revealed when the cursor is anywhere on the line.
 
 	if (token.type === 'heading' || token.type === 'hr') {
@@ -89,11 +94,16 @@ function isRevealed(
 
 		return selections.some(
 			([from, to]) =>
-				doc.posFromIndex(from).line <= line && doc.posFromIndex(to).line >= line
+				doc.posFromIndex(from).line === line &&
+				doc.posFromIndex(to).line === line
 		);
 	}
 
-	return selections.some(([from, to]) => from <= token.to && to >= token.from);
+	return selections.some(([from, to]) =>
+		from === to
+			? from <= token.to && to >= token.from
+			: from >= token.from && to <= token.to
+	);
 }
 
 function revealableTypes(type: VisualToken['type']) {
@@ -236,7 +246,7 @@ function imageWidget(
 	}
 
 	el.onmousedown = moveCursorInto(editor, token.from + 1);
-	el.title = token.src?.startsWith('data:') ? '' : token.src ?? '';
+	el.title = token.src?.startsWith('data:') ? '' : (token.src ?? '');
 	return el;
 }
 
