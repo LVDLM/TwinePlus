@@ -14,12 +14,18 @@ import {
 	scriptWithCurrentItemsEngine,
 	scriptWithItems,
 	startMarker,
+	withoutStartMarker,
 	textWithItemSymbols,
 	uniqueItemName
 } from '../story-items';
 
 const items = [
-	{nombre: 'Llave', descripcion: 'Una llave "oxidada"', tipo: 'objeto' as const, grupo: 'Equipo'},
+	{
+		nombre: 'Llave',
+		descripcion: 'Una llave "oxidada"',
+		tipo: 'objeto' as const,
+		grupo: 'Equipo'
+	},
 	{
 		nombre: 'Mapa de la cueva',
 		descripcion: '',
@@ -57,7 +63,10 @@ describe('story items library', () => {
 
 	it('updates the engine only in old stories', () => {
 		const current = scriptWithItems('var x;', items);
-		const old = current.replace('var button = null;', 'var button = undefined;');
+		const old = current.replace(
+			'var button = null;',
+			'var button = undefined;'
+		);
 
 		expect(old).not.toBe(current);
 		expect(scriptWithCurrentItemsEngine(current)).toBeUndefined();
@@ -107,7 +116,10 @@ describe('item markers', () => {
 		const text = `${itemMarker('dar', 'Llave', 'a')}${itemGateOpen('requiere', 'Llave')}x${itemGateClose}${itemMarker('dar', 'Otra', 'b')}`;
 		const renamed = renameItemInText(text, 'Llave', 'Llave de oro');
 
-		expect(findItemMarkers(renamed).map(m => m.item)).toEqual(['Llave de oro', 'Otra']);
+		expect(findItemMarkers(renamed).map(m => m.item)).toEqual([
+			'Llave de oro',
+			'Otra'
+		]);
 		expect(findItemGates(renamed)[0].item).toBe('Llave de oro');
 	});
 
@@ -115,7 +127,10 @@ describe('item markers', () => {
 		const story = {
 			passages: [
 				{id: '1', text: itemMarker('dar', 'A')},
-				{id: '2', text: `${itemGateOpen('requiere', 'A')}x${itemGateClose}${itemMarker('dar', 'B')}`},
+				{
+					id: '2',
+					text: `${itemGateOpen('requiere', 'A')}x${itemGateClose}${itemMarker('dar', 'B')}`
+				},
 				{id: '3', text: 'nada'}
 			]
 		} as any;
@@ -123,5 +138,15 @@ describe('item markers', () => {
 		expect(itemUsage(story).get('A')).toBe(2);
 		expect(passagesWithItem(story, {item: 'B'})).toEqual(['2']);
 		expect(passagesWithItem(story, {use: 'requiere'})).toEqual(['2']);
+	});
+});
+
+describe('withoutStartMarker', () => {
+	it('removes the start marker and keeps the rest of the text', () => {
+		const text = `${startMarker}Portada\n\n${startMarker}`;
+
+		expect(hasStartMarker(text)).toBe(true);
+		expect(withoutStartMarker(text)).toBe('Portada\n\n');
+		expect(hasStartMarker(withoutStartMarker(text))).toBe(false);
 	});
 });

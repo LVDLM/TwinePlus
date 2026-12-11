@@ -71,7 +71,7 @@ export function useItemsUpdate(story: Story) {
 	const start = story.passages.find(p => p.id === story.startPassage);
 	const needsStart =
 		start !== undefined &&
-		!hasStartMarker(start.text) &&
+		!story.passages.some(p => hasStartMarker(p.text)) &&
 		(storyItems(story).length > 0 ||
 			storySheet(story).length > 0 ||
 			usesConditions(story));

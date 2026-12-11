@@ -9,7 +9,7 @@ import {Story} from '../../store/stories';
 import {formulaRange, isValidFormula, storySheet} from '../../util/story-sheet';
 import './insert-sound-button.css';
 
-export type SheetChoice = 'cambiar' | 'prueba' | 'dados' | 'nombre';
+export type SheetChoice = 'cambiar' | 'prueba' | 'dados' | 'nombre' | 'inicio';
 
 export interface InsertSheetButtonProps {
 	disabled?: boolean;
@@ -23,7 +23,13 @@ export interface InsertSheetButtonProps {
 	story: Story;
 }
 
-const choices: SheetChoice[] = ['cambiar', 'prueba', 'dados', 'nombre'];
+const choices: SheetChoice[] = [
+	'cambiar',
+	'prueba',
+	'dados',
+	'nombre',
+	'inicio'
+];
 
 export const InsertSheetButton: React.FC<InsertSheetButtonProps> = props => {
 	const {disabled, onInsert, onOpenLibrary, story} = props;
@@ -40,7 +46,7 @@ export const InsertSheetButton: React.FC<InsertSheetButtonProps> = props => {
 		: (attributes[0]?.nombre ?? '');
 	const needsAttribute = choice === 'cambiar' || choice === 'prueba';
 	const valid =
-		choice === 'nombre'
+		choice === 'nombre' || choice === 'inicio'
 			? true
 			: choice === 'dados'
 				? isValidFormula(dice) && formulaRange(dice) !== undefined

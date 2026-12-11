@@ -333,13 +333,15 @@
 						"cambiar": "Cambiar un atributo",
 						"prueba": "Prueba de atributo",
 						"dados": "Tirada de dados",
-						"nombre": "Nombre del personaje"
+						"nombre": "Nombre del personaje",
+						"inicio": "Mostrar la ficha aquí (inicio del juego)"
 					},
 					"hints": {
 						"cambiar": "Suma o resta al llegar a este pasaje (una sola vez).",
 						"prueba": "El lector pulsa un botón, tira los dados y ve el texto de éxito o de fallo.",
 						"dados": "Un botón para que el lector tire dados y vea el resultado.",
-						"nombre": "Muestra el nombre que el lector puso a su personaje (o «aventurero» si no puso ninguno)."
+						"nombre": "Muestra el nombre que el lector puso a su personaje (o «aventurero» si no puso ninguno).",
+						"inicio": "Aquí empieza la partida: el lector rellena su ficha y se muestra el botón de la ficha. Sin esto, ocurre en el primer pasaje de la historia."
 					},
 					"chips": {
 						"cambiar": "Cambia",

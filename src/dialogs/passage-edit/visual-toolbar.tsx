@@ -46,7 +46,14 @@ import {
 	sheetTest
 } from '../../util/story-sheet';
 import {InsertItemButton, InsertItemChoice} from './insert-item-button';
-import {itemGateClose, itemGateOpen, itemMarker} from '../../util/story-items';
+import {
+	hasStartMarker,
+	itemGateClose,
+	itemGateOpen,
+	itemMarker,
+	startMarker,
+	withoutStartMarker
+} from '../../util/story-items';
 import {updatePassage} from '../../store/stories';
 import {
 	StoryTemplate,
@@ -230,6 +237,19 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 				doc.replaceSelection(sheetChangeMarker(attribute, value), 'end');
 			} else if (choice === 'nombre') {
 				doc.replaceSelection(sheetNameMarker(), 'end');
+			} else if (choice === 'inicio') {
+				doc.replaceSelection(startMarker, 'end');
+
+				// The sheet appears where the marker is, so take it off the start
+				// passage, where it was added automatically.
+
+				const start = story.passages.find(p => p.id === story.startPassage);
+
+				if (start && start.id !== passage.id && hasStartMarker(start.text)) {
+					dispatch(
+						updatePassage(story, start, {text: withoutStartMarker(start.text)})
+					);
+				}
 			} else if (choice === 'dados') {
 				doc.replaceSelection(sheetDiceMarker(value), 'end');
 			} else {

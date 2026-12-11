@@ -330,13 +330,15 @@
 						"cambiar": "Change an attribute",
 						"prueba": "Attribute test",
 						"dados": "Dice roll",
-						"nombre": "Character name"
+						"nombre": "Character name",
+						"inicio": "Show the sheet here (start of the game)"
 					},
 					"hints": {
 						"cambiar": "Adds or subtracts on reaching this passage (only once).",
 						"prueba": "The reader presses a button, rolls the dice and sees the success or failure text.",
 						"dados": "A button for the reader to roll dice and see the result.",
-						"nombre": "Shows the name the reader gave their character (or “adventurer” if none)."
+						"nombre": "Shows the name the reader gave their character (or “adventurer” if none).",
+						"inicio": "The game starts here: the reader fills in the sheet and the sheet button appears. Without it, this happens in the story's first passage."
 					},
 					"chips": {
 						"cambiar": "Changes",

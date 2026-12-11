@@ -107,7 +107,10 @@ function json(value: unknown) {
 
 /** Makes a name that is safe in an HTML attribute and in tags. */
 export function safeItemName(name: string) {
-	return name.replace(/["'<>&\\]/g, '').replace(/\s+/g, ' ').trim();
+	return name
+		.replace(/["'<>&\\]/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
 }
 
 export function uniqueItemName(name: string, existing: string[]) {
@@ -181,7 +184,8 @@ export function parseItems(script: string): StoryItem[] {
 			if (typeof data.nombre === 'string') {
 				result.push({
 					nombre: data.nombre,
-					descripcion: typeof data.descripcion === 'string' ? data.descripcion : '',
+					descripcion:
+						typeof data.descripcion === 'string' ? data.descripcion : '',
 					tipo: data.tipo === 'mapa' ? 'mapa' : 'objeto',
 					...(typeof data.grupo === 'string' ? {grupo: data.grupo} : {}),
 					...(typeof data.imagen === 'string' ? {imagen: data.imagen} : {})
@@ -218,7 +222,9 @@ export function parseItemGroups(script: string): ItemGroup[] {
 
 /** The ID that tells this story's items apart in the reader's storage. */
 export function parseItemsId(script: string) {
-	return /^window\.TwineObjetos = \{id: "([^"]*)"/m.exec(blockOf(script) ?? '')?.[1];
+	return /^window\.TwineObjetos = \{id: "([^"]*)"/m.exec(
+		blockOf(script) ?? ''
+	)?.[1];
 }
 
 export const storyItems = (story: Pick<Story, 'script'>) =>
@@ -315,8 +321,7 @@ export function itemMarker(
 
 /** Opening tag of the content that depends on having (or not) an item. */
 export function itemGateOpen(gate: ItemGate, item: string, gray = false) {
-	const value =
-		gate === 'si' ? normalizeCondition(item) : safeItemName(item);
+	const value = gate === 'si' ? normalizeCondition(item) : safeItemName(item);
 
 	return `<span data-${gate}="${value}"${gray ? ' data-modo="gris"' : ''}>`;
 }
@@ -385,15 +390,26 @@ export function findItemGates(text: string): ItemGateMarker[] {
 	return result;
 }
 
+export function withoutStartMarker(text: string) {
+	return text.replace(
+		/<span\b[^>]*\bdata-juego\s*=\s*"inicio"[^>]*>\s*<\/span>/gi,
+		''
+	);
+}
+
 export function hasStartMarker(text: string) {
 	return /data-juego\s*=\s*"inicio"/i.test(text);
 }
 
 /** Replaces item markers with a symbol and drops gate tags, for previews. */
 export function textWithItemSymbols(text: string, symbol = '') {
-	if (!text.includes('data-objeto') && !text.includes('data-juego') &&
-		!text.includes('data-requiere') && !text.includes('data-excluye') &&
-		!text.includes('data-si')) {
+	if (
+		!text.includes('data-objeto') &&
+		!text.includes('data-juego') &&
+		!text.includes('data-requiere') &&
+		!text.includes('data-excluye') &&
+		!text.includes('data-si')
+	) {
 		return text;
 	}
 
@@ -404,7 +420,7 @@ export function textWithItemSymbols(text: string, symbol = '') {
 
 	// Remove every tag from the end, so earlier positions stay valid.
 
-	const ranges = findItemGates(result).flatMap((gate) => [
+	const ranges = findItemGates(result).flatMap(gate => [
 		[gate.openFrom, gate.openTo],
 		[gate.closeFrom, gate.closeTo]
 	]);
