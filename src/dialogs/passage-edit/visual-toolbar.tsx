@@ -290,8 +290,33 @@ export const VisualToolbar: React.FC<VisualToolbarProps> = props => {
 	function handleInsertLink(target: string) {
 		run(editor => {
 			const doc = editor.getDoc();
-			const selected = doc.getSelection();
 			const cleanTarget = target.trim();
+			let selected = doc.getSelection();
+
+			// An image is shown as a single chip: with the cursor on it (or right
+			// after it) and nothing selected, the link wraps the picture.
+
+			if (!selected) {
+				const cursor = doc.getCursor();
+				const line = doc.getLine(cursor.line);
+				const images = /<img\b[^>]*>|!\[[^\]]*\]\([^)]*\)/g;
+				let found = images.exec(line);
+
+				while (found) {
+					const end = found.index + found[0].length;
+
+					if (cursor.ch >= found.index && cursor.ch <= end) {
+						doc.setSelection(
+							{line: cursor.line, ch: found.index},
+							{line: cursor.line, ch: end}
+						);
+						selected = found[0];
+						break;
+					}
+
+					found = images.exec(line);
+				}
+			}
 
 			doc.replaceSelection(
 				selected && selected !== cleanTarget

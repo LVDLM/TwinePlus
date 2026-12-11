@@ -188,10 +188,7 @@ function sizeImage(editor: CodeMirror.Editor, img: HTMLImageElement) {
 		return;
 	}
 
-	const available = Math.max(
-		80,
-		editor.getScrollerElement().clientWidth - 40
-	);
+	const available = Math.max(80, editor.getScrollerElement().clientWidth - 40);
 	const scale = Math.min(
 		1,
 		available / img.naturalWidth,
@@ -251,7 +248,8 @@ function imageWidget(
 function imageChip(editor: CodeMirror.Editor, token: VisualToken) {
 	const el = document.createElement('span');
 	const src = token.src ?? '';
-	const name = token.alt || (src.startsWith('data:') ? '' : src.split('/').pop());
+	const name =
+		token.alt || (src.startsWith('data:') ? '' : src.split('/').pop());
 
 	el.className = 'visual-image-chip';
 	el.textContent = `🖼 ${name || '…'}`;
@@ -269,8 +267,7 @@ function soundWidget(
 	const role = token.text ?? '';
 	const track = token.target ?? '';
 
-	const missing =
-		role !== 'parar' && options.soundExists?.(track) === false;
+	const missing = role !== 'parar' && options.soundExists?.(track) === false;
 
 	el.className = `visual-sound visual-sound-${role}${missing ? ' visual-sound-missing' : ''}`;
 	const label = `${missing ? '⚠' : '🔊'} ${options.soundLabel?.(role, track) ?? `${role} ${track}`}`;
@@ -295,7 +292,10 @@ function soundWidget(
 		const to = token.to;
 		const value = doc.getValue();
 
-		if (value[from - 1] === '\n' && (to >= value.length || value[to] === '\n')) {
+		if (
+			value[from - 1] === '\n' &&
+			(to >= value.length || value[to] === '\n')
+		) {
 			from -= 1;
 		}
 
@@ -333,10 +333,18 @@ function itemWidget(
 			? 'inicio'
 			: closing
 				? 'fin'
-				: token.text ?? '';
+				: (token.text ?? '');
 	const item = token.target ?? '';
 	const isSheet = token.type === 'sheet' || token.type === 'sheetopen';
-	const checked = !['inicio', 'fin', 'dados', 'nombre', 'exito', 'fallo', 'si'].includes(kind);
+	const checked = ![
+		'inicio',
+		'fin',
+		'dados',
+		'nombre',
+		'exito',
+		'fallo',
+		'si'
+	].includes(kind);
 	const references = kind === 'si' ? conditionReferences(item) : undefined;
 	const missing = references
 		? references.items.some(name => options.itemExists?.(name) === false) ||
@@ -348,7 +356,9 @@ function itemWidget(
 				? options.attributeExists?.(item) === false
 				: options.itemExists?.(item) === false);
 	const detail =
-		token.type === 'sheet' && kind === 'cambiar' && token.alt ? ` ${token.alt}` : '';
+		token.type === 'sheet' && kind === 'cambiar' && token.alt
+			? ` ${token.alt}`
+			: '';
 	const label = closing
 		? '◂'
 		: `${missing ? '⚠' : itemSymbols[kind]} ${options.itemLabel?.(kind, item) ?? `${kind} ${item}`}${detail}${token.level ? ' ·' : ''}`;
@@ -427,13 +437,26 @@ function decorate(editor: CodeMirror.Editor, state: VisualState) {
 	const pos = (index: number) => doc.posFromIndex(index);
 	const usedImageKeys = new Map<string, number>();
 
-	clearDecorations(editor, state);
+	// Clearing and redrawing everything shrinks the document for a moment
+	// (image widgets disappear); if that were measured, the editor would clamp
+	// its scroll position and jump to the top while typing. Doing both in a
+	// single operation means only the final layout is ever measured.
 
 	editor.operation(() => {
+		clearDecorations(editor, state);
+
 		for (const token of state.tokens) {
 			const revealed =
 				token.type !== 'sound' &&
-				!['item', 'itemgate', 'itemgateend', 'gamestart', 'sheet', 'sheetopen', 'sheetclose'].includes(token.type) &&
+				![
+					'item',
+					'itemgate',
+					'itemgateend',
+					'gamestart',
+					'sheet',
+					'sheetopen',
+					'sheetclose'
+				].includes(token.type) &&
 				revealableTypes(token.type) &&
 				isRevealed(token, selections, editor);
 			const mark = (
@@ -583,8 +606,11 @@ export function enableVisualDecorations(
 	const state = getState(editor);
 
 	if (state) {
+		// Images are cached by their resolved address, so they can be kept:
+		// throwing them away makes every picture reload and, for a moment,
+		// take no room, which moves the scroll position of long passages.
+
 		state.options = options;
-		state.imageCache.clear();
 		retokenize(editor, state);
 		return;
 	}
@@ -603,7 +629,11 @@ export function enableVisualDecorations(
 		onCursor: () => {
 			// Only redecorate when the set of tokens being edited changes.
 
-			const key = revealedKey(newState.tokens, selectionIndexes(editor), editor);
+			const key = revealedKey(
+				newState.tokens,
+				selectionIndexes(editor),
+				editor
+			);
 
 			if (key !== newState.revealedKey) {
 				decorate(editor, newState);
