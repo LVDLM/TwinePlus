@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {DiskAutosave} from './components/disk-autosave';
 import {GlobalErrorBoundary} from './components/error';
 import {LoadingCurtain} from './components/loading-curtain/loading-curtain';
 import {LocaleSwitcher} from './store/locale-switcher';
@@ -18,6 +19,7 @@ export const App: React.FC = () => (
 			<StoryFormatsContextProvider>
 				<StoriesContextProvider>
 					<StateLoader>
+						<DiskAutosave />
 						<React.Suspense fallback={<LoadingCurtain />}>
 							<Routes />
 						</React.Suspense>

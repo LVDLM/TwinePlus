@@ -114,6 +114,12 @@
 			"learnMore": "Más información",
 			"message": "El navegador que usas borrará todas las historias si pasas siete días sin visitar esta web."
 		},
+		"diskAutosave": {
+			"found": "Se encontró una copia automática en disco con {{count}} historia(s) ({{date}}). ¿Restaurarla?",
+			"restore": "Restaurar",
+			"discard": "No, empezar de cero",
+			"failed": "No se pudo guardar la copia automática en disco."
+		},
 		"storageQuota": {
 			"freeSpace": "{{percent}} % de espacio disponible"
 		},

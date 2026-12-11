@@ -94,3 +94,7 @@ Otras órdenes útiles: `npm test` (pruebas), `npm run build` (versión publicab
 Twine es obra de Chris Klimas y muchos colaboradores (Lorenzo Ancora, Leon Arnott, Daithi O Crualaoich, Ingrid Cheung, Thomas Michael Edwards, Micah Fitch, Juhana Leinonen, Michael Savich, Ross Smith…). Los formatos de historia viven en repositorios aparte: [Harlowe](https://foss.heptapod.net/games/harlowe/), [Paperthin](https://github.com/klembot/paperthin), [Snowman](https://github.com/klembot/snowman) y [SugarCube](https://github.com/tmedwards/sugarcube-2).
 
 Las ampliaciones de esta versión se han desarrollado con la ayuda de Claude (Anthropic). Licencia: [GPL-3.0](LICENSE).
+
+## Copia automática en disco
+
+Mientras el servidor local (`npm start`) está en marcha, TwinePlus guarda tras cada cambio una copia de toda la biblioteca en `datos-twineplus/biblioteca.html` (más una copia diaria en `datos-twineplus/historial/`, de las últimas 14 jornadas). Si el navegador pierde sus datos, al abrir la biblioteca vacía ofrece restaurarla. Los archivos son un archivo de Twine normal, así que también se pueden importar a mano. El servidor usa siempre el puerto 5173 (si está ocupado, falla en lugar de abrir otro, que tendría una biblioteca vacía).

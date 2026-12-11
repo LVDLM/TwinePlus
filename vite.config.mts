@@ -5,6 +5,7 @@ import checker from 'vite-plugin-checker';
 import {nodePolyfills} from 'vite-plugin-node-polyfills';
 import {VitePWA} from 'vite-plugin-pwa';
 import packageJson from './package.json' with {type: 'json'};
+import {diskAutosave} from './tools/disk-autosave.mts';
 
 export default defineConfig({
 	base: './',
@@ -19,6 +20,7 @@ export default defineConfig({
 		'process.env.VITE_APP_VERSION': JSON.stringify(packageJson.version)
 	},
 	plugins: [
+		diskAutosave(),
 		checker({
 			eslint: {lintCommand: 'eslint src'},
 			overlay: {
@@ -55,6 +57,10 @@ export default defineConfig({
 		})
 	],
 	server: {
-		open: true
+		open: true,
+		// Never move to another port: each address has its own browser storage,
+		// so the library would seem to disappear.
+		port: 5173,
+		strictPort: true
 	}
 });

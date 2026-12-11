@@ -114,6 +114,12 @@
 			"learnMore": "Learn More",
 			"message": "The browser you are using will delete all stories after seven days of not visiting this web site."
 		},
+		"diskAutosave": {
+			"found": "An automatic copy on disk with {{count}} story(ies) was found ({{date}}). Restore it?",
+			"restore": "Restore",
+			"discard": "No, start empty",
+			"failed": "The automatic copy on disk could not be saved."
+		},
 		"storageQuota": {
 			"freeSpace": "{{percent}}% space available"
 		},
