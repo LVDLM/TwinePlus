@@ -236,7 +236,7 @@ function imageWidget(
 	}
 
 	el.onmousedown = moveCursorInto(editor, token.from + 1);
-	el.title = token.src ?? '';
+	el.title = token.src?.startsWith('data:') ? '' : token.src ?? '';
 	return el;
 }
 

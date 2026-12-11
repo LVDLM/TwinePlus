@@ -38,7 +38,9 @@
 
 .dialogs .dialog-card.collapsed,
 .dialogs .dialog-card.fixed-size {
-	flex: 0;
+	/* Take the height of their content (a zero basis would collapse them now
+	that cards may shrink below it). */
+	flex: 0 1 auto;
 }
 
 .dialogs .maximized {

@@ -229,6 +229,7 @@
 				"image": "Image",
 				"insertImage": "Insert Image",
 				"imageFromFile": "Choose File",
+				"imageFromStory": "Use an image already in the story",
 				"or": "or",
 				"imageFromUrl": "Image URL",
 				"imageAlt": "Description (alternative text)",

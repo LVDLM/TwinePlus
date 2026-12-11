@@ -10,6 +10,7 @@ import {Story} from '../../store/stories';
 import {
 	displayableImageSrc,
 	fileToDataUri,
+	imagePassages,
 	isRemoteUrl
 } from '../../util/story-images';
 import './insert-image-button.css';
@@ -33,7 +34,9 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 	const [url, setUrl] = React.useState('');
 	const [alt, setAlt] = React.useState('');
 	const [file, setFile] = React.useState<{file: File; dataUri: string}>();
+	const [chosen, setChosen] = React.useState<string>();
 	const [error, setError] = React.useState<string>();
+	const stored = imagePassages(story);
 	const fileInputRef = React.useRef<HTMLInputElement>(null);
 	const {t} = useTranslation();
 
@@ -41,6 +44,7 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 		setUrl('');
 		setAlt('');
 		setFile(undefined);
+		setChosen(undefined);
 		setError(undefined);
 	}
 
@@ -67,6 +71,7 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 		try {
 			setError(undefined);
 			setUrl('');
+			setChosen(undefined);
 			setFile({file: picked, dataUri: await fileToDataUri(picked)});
 
 			if (!alt) {
@@ -80,7 +85,9 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 	function handleSubmit(event: React.FormEvent) {
 		event.preventDefault();
 
-		if (file) {
+		if (chosen) {
+			onInsertUrl(chosen, alt);
+		} else if (file) {
 			onInsertFile(file.file, file.dataUri, alt);
 		} else if (url.trim() !== '') {
 			onInsertUrl(url.trim(), alt);
@@ -92,11 +99,13 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 	}
 
 	const urlIsValid = url.trim() === '' || isRemoteUrl(url);
-	const previewSrc = file
-		? file.dataUri
-		: url.trim() !== '' && urlIsValid
-			? displayableImageSrc(story, url.trim())
-			: undefined;
+	const previewSrc = chosen
+		? displayableImageSrc(story, chosen)
+		: file
+			? file.dataUri
+			: url.trim() !== '' && urlIsValid
+				? displayableImageSrc(story, url.trim())
+				: undefined;
 
 	return (
 		<span className="insert-image-button">
@@ -110,6 +119,42 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 			>
 				<form onSubmit={handleSubmit}>
 					<CardContent>
+						{stored.length > 0 && (
+							<>
+								<p className="insert-image-stored-title">
+									{t('dialogs.passageEdit.visual.imageFromStory')}
+								</p>
+								<div className="insert-image-stored">
+									{stored.map(passage => (
+										<button
+											aria-pressed={chosen === passage.name}
+											className={chosen === passage.name ? 'chosen' : undefined}
+											key={passage.id}
+											onClick={() => {
+												setFile(undefined);
+												setUrl('');
+												setChosen(passage.name);
+
+												if (!alt) {
+													setAlt(
+														passage.name
+															.replace(/^.*\//, '')
+															.replace(/\.[^.]+$/, '')
+													);
+												}
+											}}
+											title={passage.name}
+											type="button"
+										>
+											<img alt={passage.name} src={passage.text} />
+										</button>
+									))}
+								</div>
+								<p className="insert-image-or">
+									{t('dialogs.passageEdit.visual.or')}
+								</p>
+							</>
+						)}
 						<div className="insert-image-source">
 							<IconButton
 								icon={<IconUpload />}
@@ -134,6 +179,7 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 						<TextInput
 							onChange={e => {
 								setFile(undefined);
+								setChosen(undefined);
 								setUrl(e.target.value);
 							}}
 							orientation="vertical"
@@ -161,7 +207,7 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 							</div>
 						)}
 						<p className="insert-image-hint">
-							{file
+							{file || chosen
 								? t('dialogs.passageEdit.visual.imageFileHint')
 								: t('dialogs.passageEdit.visual.imageUrlHint')}
 						</p>
@@ -169,7 +215,7 @@ export const InsertImageButton: React.FC<InsertImageButtonProps> = props => {
 					<ButtonBar>
 						<IconButton
 							buttonType="submit"
-							disabled={!file && (url.trim() === '' || !urlIsValid)}
+							disabled={!chosen && !file && (url.trim() === '' || !urlIsValid)}
 							icon={<IconCheck />}
 							label={t('dialogs.passageEdit.visual.insert')}
 							variant="primary"

@@ -56,3 +56,33 @@
 	max-height: 160px;
 	max-width: 100%;
 }
+
+.insert-image-stored-title {
+	margin: 0 0 var(--grid-size);
+}
+
+.insert-image-stored {
+	display: grid;
+	gap: var(--grid-size);
+	grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+	max-height: 180px;
+	overflow-y: auto;
+}
+
+.insert-image-stored button {
+	aspect-ratio: 1;
+	background: transparent;
+	border: 2px solid transparent;
+	cursor: pointer;
+	padding: 2px;
+}
+
+.insert-image-stored button.chosen {
+	border-color: var(--blue);
+}
+
+.insert-image-stored img {
+	height: 100%;
+	object-fit: contain;
+	width: 100%;
+}

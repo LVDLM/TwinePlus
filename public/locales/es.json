@@ -232,6 +232,7 @@
 				"image": "Imagen",
 				"insertImage": "Insertar imagen",
 				"imageFromFile": "Elegir archivo",
+				"imageFromStory": "Usar una imagen ya importada en la historia",
 				"or": "o bien",
 				"imageFromUrl": "URL de la imagen",
 				"imageAlt": "Descripción (texto alternativo)",
